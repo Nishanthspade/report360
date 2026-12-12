@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#80098D" />
+    <meta id="theme-color" name="theme-color" content="#ffffff" />
     <meta name="description" content="Report 360 - offline-first HSE incident, near-miss and observation reporting" />
     <script>
       (function () {
@@ -14,6 +14,8 @@
             : window.matchMedia("(prefers-color-scheme: dark)").matches;
           document.documentElement.dataset.theme = dark ? "dark" : "light";
           document.documentElement.style.colorScheme = dark ? "dark" : "light";
+          var meta = document.getElementById("theme-color");
+          if (meta) meta.setAttribute("content", dark ? "#000000" : "#ffffff");
         } catch (error) {
           // Default to light when storage is unavailable.
         }
@@ -24,8 +26,8 @@
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="icon-192.png" />
     <title>Report 360</title>
-    <script type="module" src="/report360/assets/index-C6yaAHgl.js"></script>
-    <link rel="stylesheet" href="/report360/assets/index-DAb9tAWC.css">
+    <script type="module" src="/report360/assets/index-BQV1ZFt2.js"></script>
+    <link rel="stylesheet" href="/report360/assets/index-CI0_TMYn.css">
   </head>
   <body>
     <div id="root"></div>
