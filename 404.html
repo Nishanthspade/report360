@@ -12,12 +12,23 @@
           var dark = saved
             ? saved === "dark"
             : window.matchMedia("(prefers-color-scheme: dark)").matches;
+          var palette = localStorage.getItem("report360.palette");
+          if (["a", "b", "c", "d", "e", "f"].indexOf(palette) < 0) palette = "a";
           document.documentElement.dataset.theme = dark ? "dark" : "light";
+          document.documentElement.dataset.palette = palette;
           document.documentElement.style.colorScheme = dark ? "dark" : "light";
+          var metaColors = {
+            a: ["#F7F7F7", "#090909"],
+            b: ["#F1F2F3", "#141518"],
+            c: ["#F5F7FA", "#0B1220"],
+            d: ["#F4F6FF", "#101114"],
+            e: ["#F5F5F4", "#111111"],
+            f: ["#F4F7F7", "#0F1515"],
+          };
           var meta = document.getElementById("theme-color");
-          if (meta) meta.setAttribute("content", dark ? "#000000" : "#ffffff");
+          if (meta) meta.setAttribute("content", dark ? metaColors[palette][1] : metaColors[palette][0]);
         } catch (error) {
-          // Default to light when storage is unavailable.
+          // Default to palette A light when storage is unavailable.
         }
       })();
     </script>
@@ -26,8 +37,8 @@
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="icon-192.png" />
     <title>Report 360</title>
-    <script type="module" src="/report360/assets/index-VrZWJ9Hr.js"></script>
-    <link rel="stylesheet" href="/report360/assets/index-BhO2lGcQ.css">
+    <script type="module" src="/report360/assets/index-CCHs_kuT.js"></script>
+    <link rel="stylesheet" href="/report360/assets/index-CH3S48VN.css">
   </head>
   <body>
     <div id="root"></div>
