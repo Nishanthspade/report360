@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta id="theme-color" name="theme-color" content="#ffffff" />
-    <meta name="description" content="Report 360 - offline-first HSE incident, near-miss and observation reporting" />
+    <meta name="description" content="QHSE 360 - offline-first Quality, Health, Safety and Environment reporting" />
     <script>
       (function () {
         try {
@@ -12,33 +12,23 @@
           var dark = saved
             ? saved === "dark"
             : window.matchMedia("(prefers-color-scheme: dark)").matches;
-          var palette = localStorage.getItem("report360.palette");
-          if (["a", "b", "c", "d", "e", "f"].indexOf(palette) < 0) palette = "a";
           document.documentElement.dataset.theme = dark ? "dark" : "light";
-          document.documentElement.dataset.palette = palette;
+          document.documentElement.dataset.palette = "a"; // single monochrome palette
           document.documentElement.style.colorScheme = dark ? "dark" : "light";
-          var metaColors = {
-            a: ["#F7F7F7", "#090909"],
-            b: ["#F1F2F3", "#141518"],
-            c: ["#F5F7FA", "#0B1220"],
-            d: ["#F4F6FF", "#101114"],
-            e: ["#F5F5F4", "#111111"],
-            f: ["#F4F7F7", "#0F1515"],
-          };
           var meta = document.getElementById("theme-color");
-          if (meta) meta.setAttribute("content", dark ? metaColors[palette][1] : metaColors[palette][0]);
+          if (meta) meta.setAttribute("content", dark ? "#090909" : "#F7F7F7");
         } catch (error) {
-          // Default to palette A light when storage is unavailable.
+          // Default to light when storage is unavailable.
         }
       })();
     </script>
     <base href="/report360/" />
-    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="icon" href="assets/logo-qhse360.png" type="image/png" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="icon-192.png" />
-    <title>Report 360</title>
-    <script type="module" src="/report360/assets/index-CHOeqbpk.js"></script>
-    <link rel="stylesheet" href="/report360/assets/index-DdsrOuly.css">
+    <title>QHSE 360</title>
+    <script type="module" src="/report360/assets/index-BWFdGz8P.js"></script>
+    <link rel="stylesheet" href="/report360/assets/index-BcX8SZ0b.css">
   </head>
   <body>
     <div id="root"></div>

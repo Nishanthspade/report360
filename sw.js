@@ -1,9 +1,9 @@
-/* Report 360 service worker — app shell + static asset caching only.
+/* QHSE 360 service worker ??? app shell + static asset caching only.
  * API traffic is never cached: offline submissions live in IndexedDB.
  * All paths are resolved against the registration scope so the same build
  * works at "/" (LAN server) and "/report360/" (GitHub Pages).
  */
-const VERSION = "report360-v19";
+const VERSION = "report360-v21";
 const SHELL_CACHE = `${VERSION}-shell`;
 const ASSET_CACHE = `${VERSION}-assets`;
 const BASE = new URL(self.registration.scope).pathname; // "/" or "/report360/"
@@ -14,6 +14,7 @@ const CORE = [
   `${BASE}icon.svg`,
   `${BASE}icon-192.png`,
   `${BASE}icon-512.png`,
+  `${BASE}assets/logo-qhse360.png`,
   `${BASE}assets/bg/plate-1280.webp`,
 ];
 
@@ -122,3 +123,4 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(cacheFirst(request));
   }
 });
+
