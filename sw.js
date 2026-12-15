@@ -3,7 +3,7 @@
  * All paths are resolved against the registration scope so the same build
  * works at "/" (LAN server) and "/report360/" (GitHub Pages).
  */
-const VERSION = "report360-v21";
+const VERSION = "report360-v22";
 const SHELL_CACHE = `${VERSION}-shell`;
 const ASSET_CACHE = `${VERSION}-assets`;
 const BASE = new URL(self.registration.scope).pathname; // "/" or "/report360/"
@@ -123,4 +123,5 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(cacheFirst(request));
   }
 });
+
 
