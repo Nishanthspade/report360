@@ -9,16 +9,15 @@
       (function () {
         try {
           var saved = localStorage.getItem("report360.theme");
-          var dark = saved
-            ? saved === "dark"
-            : window.matchMedia("(prefers-color-scheme: dark)").matches;
+          // Default to dark on a fresh device; the user's toggle choice wins.
+          var dark = saved ? saved === "dark" : true;
           document.documentElement.dataset.theme = dark ? "dark" : "light";
           document.documentElement.dataset.palette = "a"; // single monochrome palette
           document.documentElement.style.colorScheme = dark ? "dark" : "light";
           var meta = document.getElementById("theme-color");
           if (meta) meta.setAttribute("content", dark ? "#090909" : "#F7F7F7");
         } catch (error) {
-          // Default to light when storage is unavailable.
+          document.documentElement.dataset.theme = "dark";
         }
       })();
     </script>
@@ -27,8 +26,8 @@
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="icon-192.png" />
     <title>QHSE 360</title>
-    <script type="module" src="/report360/assets/index-DJ5exWGR.js"></script>
-    <link rel="stylesheet" href="/report360/assets/index-DZFfDfPO.css">
+    <script type="module" src="/report360/assets/index-DvKUVFZX.js"></script>
+    <link rel="stylesheet" href="/report360/assets/index-Cs0Y30Wr.css">
   </head>
   <body>
     <div id="root"></div>
