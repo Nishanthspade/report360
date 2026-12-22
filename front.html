@@ -1,0 +1,599 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>QHSE 360</title>
+<style>
+*{box-sizing:border-box}
+:root{--bg:#070418;--ink:#f3f1ff;--mute:#c8c4ee;--glass:rgba(20,12,60,.7);--line:rgba(167,139,250,.32);--acc:#a78bfa;--acc2:#60a5fa;--bad:#f87171;--soon:#fbbf24;--ok:#5eead4;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{background:var(--bg);scroll-behavior:smooth}
+body{margin:0;color:var(--ink);font-family:"Avenir Next","Segoe UI",system-ui,sans-serif;background:var(--bg);overflow-x:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid #93c5fd;outline-offset:2px}
+#bg{position:fixed;inset:0;z-index:0}
+#bg.bg-fallback{background:radial-gradient(60% 50% at 15% 10%,rgba(124,58,237,.55),transparent 70%),radial-gradient(60% 55% at 90% 95%,rgba(37,99,235,.5),transparent 70%),#070418}
+.scrim{position:fixed;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(7,4,24,.8),rgba(7,4,24,.38) 55%,rgba(7,4,24,.5)),linear-gradient(0deg,rgba(7,4,24,.65),transparent 30%)}
+.page{position:relative;z-index:2}
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:24px;-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3);box-shadow:0 16px 54px rgba(5,2,30,.55),inset 0 1px 0 rgba(255,255,255,.07)}
+.top{display:flex;align-items:center;gap:12px;padding:16px clamp(16px,4vw,56px)}
+.logo{flex:none;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-weight:900;font-size:.82rem;color:#0a0620;background:linear-gradient(135deg,#c4b5fd,#7dd3fc)}
+.brand b{display:block}.brand small{color:var(--mute)}
+.sp{flex:1}
+.btn{padding:11px 20px;border-radius:999px;border:1px solid var(--line);background:rgba(124,58,237,.2);cursor:pointer;font-weight:700;font-size:.9rem}
+.btn.p{background:linear-gradient(90deg,#7c3aed,#2563eb);border-color:transparent;color:#fff;box-shadow:0 8px 26px rgba(79,70,229,.5)}
+.btn.sos{border-color:var(--soon);background:rgba(251,191,36,.12);color:#fde68a}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(300px,440px);gap:clamp(24px,5vw,72px);align-items:center;min-height:calc(100vh - 90px);padding:8px clamp(16px,4vw,56px) 40px}
+.eyebrow{margin:0 0 16px;font-size:.74rem;font-weight:800;letter-spacing:.2em;color:#93c5fd}
+h1{margin:0 0 18px;font-size:clamp(2.5rem,6vw,4.8rem);line-height:1.02;letter-spacing:-.03em;font-weight:800;background:linear-gradient(120deg,#fff,#c4b5fd 50%,#93c5fd);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{margin:0 0 22px;max-width:46ch;font-size:1.1rem;line-height:1.55;color:var(--mute)}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:20px}
+.cta .btn{padding:14px 26px;font-size:1rem}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips span{padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(20,12,60,.55);font-size:.82rem;color:var(--mute)}
+.si{padding:28px}
+.si h2{margin:0 0 6px;font-size:1.6rem}.si>p{margin:0 0 16px;color:var(--mute);line-height:1.45}
+label.l{display:block;margin:14px 0 6px;font-size:.84rem;font-weight:700}
+.in{width:100%;padding:13px 14px;border-radius:14px;border:1px solid var(--line);background:rgba(10,6,40,.6)}
+.pw{position:relative}.pw .in{padding-inline-end:64px}.pw button{position:absolute;inset-inline-end:8px;top:50%;transform:translateY(-50%);border:0;background:none;cursor:pointer;color:#c4b5fd;font-weight:700;font-size:.8rem}
+.warn{min-height:1.2em;margin:6px 0 0;font-size:.8rem;color:var(--soon)}
+.si .go{width:100%;margin-top:6px;padding:14px;border:0;border-radius:999px;background:#fff;color:#0a0620;font-weight:800;cursor:pointer}
+.si .note{margin:16px 0 0;padding-top:14px;border-top:1px solid var(--line);font-size:.8rem;line-height:1.5;color:var(--mute)}
+.lk{background:none;border:0;padding:0;color:#c4b5fd;font-weight:700;cursor:pointer;font-size:.84rem;margin-top:10px}
+.foot{padding:28px clamp(16px,4vw,56px) 90px;font-size:.8rem;color:var(--mute);border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 24px}
+.dock{display:none;position:fixed;z-index:20;left:0;right:0;bottom:0;gap:10px;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:rgba(7,4,24,.85);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+.dock .btn{flex:1}
+.ov{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(5,2,20,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.ov.on{display:flex}
+.sheet{width:min(660px,100%);max-height:92vh;overflow:auto;padding:26px;background:rgba(16,10,50,.96)}
+.sheet h2{margin:0 0 4px;font-size:1.5rem}.sheet .sub{margin:0 0 14px;color:var(--mute);font-size:.92rem}
+.x{float:right;border:1px solid var(--line);background:transparent;border-radius:999px;padding:6px 14px;cursor:pointer}
+fieldset{border:0;margin:14px 0;padding:0}legend{padding:0;margin-bottom:8px;font-size:.84rem;font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.opt{position:relative;display:inline-flex;align-items:center;padding:10px 16px;border-radius:14px;border:1px solid var(--line);background:rgba(10,6,40,.5);cursor:pointer;font-weight:700;font-size:.9rem}
+.opt input{position:absolute;opacity:0;inset:0;cursor:pointer}
+.opt:has(input:checked){background:linear-gradient(90deg,rgba(124,58,237,.55),rgba(37,99,235,.5));border-color:#a78bfa}
+.opt:has(input:focus-visible){outline:2px solid #93c5fd;outline-offset:2px}
+.opt[data-c="bad"]:has(input:checked){background:rgba(248,113,113,.22);border-color:var(--bad)}
+.opt[data-c="soon"]:has(input:checked){background:rgba(251,191,36,.2);border-color:var(--soon)}
+.opt[data-c="ok"]:has(input:checked){background:rgba(94,234,212,.18);border-color:var(--ok)}
+.opt.big{flex:1;justify-content:center;padding:14px}
+.anon{display:flex;align-items:center;gap:12px;margin:14px 0;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:rgba(10,6,40,.5);cursor:pointer}
+.anon input{position:absolute;opacity:0}
+.sw{flex:none;width:44px;height:26px;border-radius:99px;background:#3b3570;position:relative;transition:.2s}
+.sw::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
+.anon:has(input:checked) .sw{background:linear-gradient(90deg,#7c3aed,#2563eb)}.anon:has(input:checked) .sw::after{inset-inline-start:21px}
+.anon:has(input:focus-visible){outline:2px solid #93c5fd}
+.anon small{display:block;color:var(--mute)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.f.off{opacity:.4}.f.off .in{cursor:not-allowed}
+.f{margin:12px 0}.f label{display:block;margin-bottom:6px;font-size:.84rem;font-weight:700}.f small{color:var(--mute);font-weight:400}
+textarea.in{min-height:96px;resize:vertical}
+.e{min-height:1.1em;margin-top:4px;font-size:.8rem;color:var(--bad)}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.done{display:none;text-align:center;padding:10px 0}
+.done.on{display:block}
+.tick{width:72px;height:72px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#7c3aed,#2563eb);box-shadow:0 0 40px rgba(124,58,237,.6)}
+.tick svg{width:36px;height:36px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.ref{display:inline-block;margin:8px 0 14px;padding:8px 18px;border-radius:999px;border:1px dashed #a78bfa;font-weight:800;letter-spacing:.06em}
+.al{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:10px 0 16px}.al span{padding:4px 12px;border-radius:99px;background:rgba(124,58,237,.3);font-size:.8rem}
+.steps{margin:0 0 14px;padding-inline-start:20px;line-height:1.7}
+.toast{position:fixed;z-index:80;inset-inline:0;margin:0 auto;width:max-content;max-width:90vw;bottom:84px;transform:translateY(30px);opacity:0;transition:.3s;padding:12px 18px;border-radius:14px;background:#2a1f7a;border:1px solid #a78bfa;font-size:.88rem}
+.toast.on{transform:none;opacity:1}
+@media (max-width:980px){.hero{grid-template-columns:1fr;min-height:0}}
+@media (max-width:700px){.dock{display:flex}.top .btn{display:none}.two{grid-template-columns:1fr}.ov{align-items:flex-end;padding:0}.sheet{border-radius:24px 24px 0 0;max-height:94vh}}
+@media (prefers-reduced-motion:reduce){.door,.sw,.sw::after,.toast{transition:none}html{scroll-behavior:auto}}
+
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:0}
+.lcol{min-width:0}
+.stage{perspective:1100px;margin:4px 0 8px}
+.qhse{display:flex;gap:clamp(8px,1.8vw,26px);transition:transform .25s ease-out;will-change:transform}
+.lt{position:relative;z-index:0;display:flex;flex-direction:column;align-items:center;background:none;border:0;padding:0 0 4px;cursor:pointer;color:#fff;
+  translate:calc(var(--px,0)*var(--d,0)*1px) calc(var(--py,0)*var(--d,0)*1px);animation:flo 5.5s ease-in-out infinite;animation-delay:calc(var(--i)*-1.3s)}
+@keyframes flo{50%{transform:translateY(-10px)}}
+.lt i{position:relative;display:block;font-style:normal;font-weight:900;line-height:.95;font-size:clamp(4.4rem,13.5vw,12rem);letter-spacing:-.02em;color:#fff;transition:opacity .3s;
+  text-shadow:0 1px 0 #ddd6fe,0 2px 0 #c4b5fd,0 3px 0 #a78bfa,0 4px 0 #8b5cf6,0 5px 0 #7c3aed,0 6px 0 #6d28d9,0 7px 0 #5b21b6,0 8px 0 #4c1d95,0 20px 32px rgba(0,0,0,.5),0 0 48px rgba(167,139,250,.55);
+  transform-origin:50% 100%;animation:rise .95s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i)*.14s + .15s)}
+@keyframes rise{from{opacity:0;transform:translateY(80px) rotateX(-80deg) scale(.8);filter:blur(12px)}to{opacity:1;transform:none;filter:blur(0)}}
+.lt i::after{content:attr(data-l);position:absolute;inset:0;text-shadow:none;-webkit-text-fill-color:transparent;
+  background:linear-gradient(100deg,transparent 35%,rgba(125,211,252,.95) 50%,transparent 65%) 220% 0/260% 100% no-repeat;-webkit-background-clip:text;background-clip:text;
+  animation:shine 6s ease-in-out infinite;animation-delay:calc(var(--i)*.3s + 1.5s)}
+@keyframes shine{0%{background-position:220% 0}35%,100%{background-position:-120% 0}}
+.lt b{margin-top:12px;font-size:clamp(.6rem,1.15vw,.8rem);letter-spacing:.22em;text-transform:uppercase;color:var(--mute);font-weight:800;transition:color .25s;animation:fad .8s backwards;animation-delay:calc(var(--i)*.14s + 1s)}
+@keyframes fad{from{opacity:0;transform:translateY(8px)}}
+.lt::before{content:"";position:absolute;z-index:-1;inset:6% -12% 16%;border-radius:50%;background:radial-gradient(circle,rgba(139,92,246,.6),transparent 65%);opacity:.45;transition:opacity .3s,transform .3s}
+.lt.on::before,.lt:hover::before{opacity:1;transform:scale(1.15)}
+.lt.on b,.lt:hover b{color:#fff}
+.qhse:has(.lt.on) .lt:not(.on):not(:hover) i{opacity:.7}
+.lt:focus-visible{outline:2px solid #93c5fd;outline-offset:6px;border-radius:18px}
+.desc{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin:10px 0 16px;padding:12px 18px;min-height:52px;max-width:560px;border-radius:16px;border:1px solid var(--line);background:rgba(20,12,60,.55);transition:opacity .2s}
+.desc b{color:#c4b5fd}.desc.sw{opacity:0}
+.tag{margin:0 0 8px;font-size:clamp(1.3rem,2.6vw,1.9rem);font-weight:800;letter-spacing:-.01em}
+@media (prefers-reduced-motion:reduce){.lt,.lt i,.lt i::after,.lt b{animation:none}.qhse,.desc{transition:none}}
+
+/* v2: centred hero like the main page, glass pill bar without section links, sign-in as a sheet */
+.nav2{position:fixed;z-index:50;top:12px;left:50%;transform:translateX(-50%);width:min(1180px,calc(100% - 24px));display:flex;align-items:center;gap:10px;padding:10px 14px 10px 22px;border-radius:999px}
+.logo2{font-weight:900;letter-spacing:.04em;font-size:1.02rem}.logo2 i{font-style:normal;background:linear-gradient(90deg,#c4b5fd,#7dd3fc);-webkit-background-clip:text;background-clip:text;color:transparent}
+.nav2 .btn{padding:10px 22px}
+.hero2{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:96px 20px 64px}
+.hero2 .eyebrow{margin:0 0 10px;letter-spacing:.26em}
+.hero2 .qhse{justify-content:center;gap:clamp(10px,2.4vw,36px)}
+.hero2 .lt i{font-size:clamp(4.8rem,19vw,16rem)}
+.hero2 .lt b{font-size:clamp(.62rem,1.2vw,.84rem);letter-spacing:.24em}
+.hero2 .desc{display:inline-flex;justify-content:center;margin:14px auto 0;min-height:46px;padding:10px 20px}
+.hl{margin:22px 0 10px;font-size:clamp(1.6rem,4vw,3rem);font-weight:800;letter-spacing:-.02em;max-width:20ch;line-height:1.1}
+.hsub{max-width:58ch;margin:0 0 24px;color:var(--mute);font-size:1.1rem}
+.hero2 .cta{justify-content:center;margin:0}
+.hero2 .cta .btn{padding:15px 30px;font-size:1rem}
+.sheet.sm{width:min(460px,100%)}.ov .si{padding:4px 0 0}
+@media (max-width:700px){.nav2{justify-content:space-between;padding-inline-start:18px}.nav2 .btn:not(.in2){display:none}.hero2{padding-bottom:90px}}
+</style>
+</head>
+<body>
+<div id="bg"></div><div class="scrim"></div>
+<div class="page">
+  <header class="nav2 glass">
+    <div class="logo2"><i>QHSE</i> 360</div><span class="sp"></span>
+    <button class="btn" data-open="ov-report">Report now</button>
+    <button class="btn sos" data-open="ov-emg">Emergency</button>
+    <button class="btn p in2" data-open="ov-signin">Sign in</button>
+  </header>
+
+  <section class="hero2">
+    <p class="eyebrow">QUALITY · HEALTH · SAFETY · ENVIRONMENT</p>
+    <h1 class="sr">QHSE 360</h1>
+    <div class="stage"><div class="qhse" id="qhse" role="group" aria-label="Quality, Health, Safety and Environment"></div></div>
+    <div class="desc" id="desc" aria-live="polite"></div>
+    <p class="hl">One system that sees every hazard before it becomes harm.</p>
+    <p class="hsub">QHSE 360 turns what your people notice into action you can prove. Report in under a minute, review it, fix it and show the evidence.</p>
+    <div class="cta"><button class="btn p big" data-open="ov-report">Report now (no login)</button><button class="btn big" data-open="ov-signin">Sign in</button></div>
+  </section>
+
+  <footer class="foot"><span>QHSE Management Platform · 360</span><span>Support: ask your platform administrator</span><span>Reports without a name are anonymous and cannot be traced back.</span></footer>
+</div>
+
+<div class="dock"><button class="btn p" data-open="ov-report">Report now</button><button class="btn sos" data-open="ov-emg">Emergency</button></div>
+
+<div class="ov" id="ov-report" role="dialog" aria-modal="true" aria-labelledby="rt-h">
+  <div class="sheet glass">
+    <button class="x" data-close>Close</button>
+    <div id="formview">
+      <h2 id="rt-h">Quick report</h2><p class="sub">No login. About a minute. The QHSE team is alerted straight away.</p>
+      <form id="rf" novalidate>
+        <fieldset><legend>What are you reporting?</legend>
+          <div class="row"><label class="opt big"><input type="radio" name="rt" value="Quality">Quality</label><label class="opt big"><input type="radio" name="rt" value="HSE">HSE</label></div><div class="e" id="e-rt"></div></fieldset>
+        <fieldset><legend>What type is it?</legend>
+          <div class="row"><label class="opt" data-c="bad"><input type="radio" name="ot" value="Incident">Incident</label><label class="opt" data-c="soon"><input type="radio" name="ot" value="Near miss">Near miss</label><label class="opt"><input type="radio" name="ot" value="Observation">Observation</label><label class="opt" data-c="ok"><input type="radio" name="ot" value="Positive observation">Positive observation</label></div><div class="e" id="e-ot"></div></fieldset>
+        <label class="anon"><input type="checkbox" id="anon"><span class="sw"></span><span><b>Report anonymously</b><small id="an">Switch on to hide your name and employee ID.</small></span></label>
+        <div class="two">
+          <div class="f" id="fn"><label for="nm">Name</label><input class="in" id="nm" name="nm" autocomplete="name"><div class="e" id="e-nm"></div></div>
+          <div class="f" id="fi"><label for="eid">Employee ID</label><input class="in" id="eid" name="eid" placeholder="e.g. MD0066" autocomplete="off"><div class="e" id="e-eid"></div></div>
+        </div>
+        <div class="f"><label for="dt">Date</label><input class="in" id="dt" name="dt" type="date"><div class="e" id="e-dt"></div></div>
+        <div class="f"><label for="ds">Description</label><textarea class="in" id="ds" name="ds" placeholder="What happened, where, and when?"></textarea><div class="e" id="e-ds"></div></div>
+        <div class="f"><label for="ac">Action taken <small>(optional)</small></label><textarea class="in" id="ac" name="ac" style="min-height:64px" placeholder="What did you do, or who did you tell?"></textarea></div>
+        <div class="hp" aria-hidden="true"><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label></div>
+        <div class="e" id="fe" role="alert"></div>
+        <button class="btn p" id="sb" type="submit" style="width:100%;padding:15px">Submit report</button>
+      </form>
+    </div>
+    <div class="done" id="done" aria-live="polite">
+      <div class="tick"><svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg></div>
+      <h2 id="dh">Report sent</h2><div class="ref" id="dref"></div>
+      <p class="sub" id="dmsg"></p>
+      <div id="dal"><p class="sub" style="margin-bottom:0">Alerted now:</p><div class="al" id="dalc"></div></div>
+      <button class="btn p" id="again">Report something else</button> <button class="btn" data-close>Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="ov-emg" role="dialog" aria-modal="true" aria-labelledby="em-h">
+  <div class="sheet glass">
+    <button class="x" data-close>Close</button>
+    <h2 id="em-h">Emergency</h2><p class="sub">Life-threatening emergency? Reporting comes after people are safe.</p>
+    <ol class="steps"><li><b>Raise the alarm</b> and warn people nearby.</li><li><b>Call the emergency number</b> for your project or location.</li><li><b>Move to the muster point</b> and wait for the head count.</li></ol>
+    <div class="f"><label for="pj">Choose your project or location</label><select class="in" id="pj"><option value="">Choose…</option><option>Abu Dhabi</option><option>Habshan</option><option>Main Project</option><option>Ruwais</option></select></div>
+    <div class="glass" style="padding:14px 16px" id="enum" aria-live="polite">Pick a project to see its emergency numbers and muster point.</div>
+    <p class="sub" style="margin-top:10px">Emergency numbers and muster points are set for your project. This sheet works offline.</p>
+  </div>
+</div>
+<div class="ov" id="ov-signin" role="dialog" aria-modal="true" aria-labelledby="si-h">
+  <div class="sheet sm glass"><button class="x" data-close>Close</button>
+    <form class="si" id="signin" autocomplete="on">
+      <h2 id="si-h">Sign in</h2>
+      <p>Enter your employee code and PIN. This device will be remembered for reporting.</p>
+      <label class="l" for="ec">Employee code</label><input class="in" id="ec" autocomplete="username" placeholder="e.g. MD0066">
+      <label class="l" for="pn">Password or PIN</label>
+      <div class="pw"><input class="in" id="pn" type="password" autocomplete="current-password" placeholder="PIN or password"><button type="button" id="eye" aria-label="Show or hide PIN">Show</button></div>
+      <p class="warn" id="caps" role="status"></p>
+      <button class="go" type="submit">Sign in</button>
+      <button class="lk" type="button" id="hb" aria-expanded="false">Need help signing in?</button>
+      <p class="note" id="help" hidden>Accounts are created by your platform administrator and there is no public sign-up. Ask your administrator to reset your PIN. You can still report without signing in.</p>
+      <p class="note">After your first sign-in, this device is linked to your account and keeps working without signal.</p>
+    </form>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* QHSE 360 front-page bridge: use the same API origin rules as the app
+   (same origin on LAN/Cloudflare Worker, stored site server on GitHub Pages). */
+(function () {
+  function storedServer() {
+    try { return (localStorage.getItem('safe360.server') || '').trim().replace(/\/+$/, ''); } catch (e) { return ''; }
+  }
+  function isStaticHost() {
+    var h = location.hostname;
+    return h.endsWith('.github.io') || h.endsWith('.pages.dev');
+  }
+  window.QHSE_NEEDS_SERVER = function () {
+    return isStaticHost() && !storedServer();
+  };
+  window.QHSE_API_BASE = function () {
+    if (location.hostname.endsWith('.workers.dev')) return '/api/v1';
+    if (window.QHSE_NEEDS_SERVER()) return '';
+    return (storedServer() || '') + '/api/v1';
+  };
+  window.QHSE_QUICK_API = function () {
+    var base = window.QHSE_API_BASE();
+    return base ? base + '/public/quick-reports' : '';
+  };
+  window.QHSE_SET_SERVER = function (raw) {
+    var clean = String(raw || '').trim().replace(/\/+$/, '');
+    if (!clean) return false;
+    try {
+      var u = new URL(clean);
+      if (u.protocol !== 'https:' && u.hostname !== 'localhost' && u.hostname !== '127.0.0.1') return false;
+    } catch (e) { return false; }
+    try { localStorage.setItem('safe360.server', clean); } catch (e) { return false; }
+    return true;
+  };
+})();
+</script>
+<script src="vendor/three-r128.min.js"></script>
+<script>
+/* HSE 360 live 3D background: a fly-through of moving image cards, glass crystals and light dust,
+   in purple and light blue. Needs Three.js (r128 or newer), passed in so you can bundle it yourself.
+   mountHse3D(container, THREE, {images, lite, speed, maxDpr})
+     -> { enter, setTheme, setDirection, pause, resume, destroy }
+   images: optional photo URLs shown on the cards (duotone-tinted purple/blue).
+   Without images the cards show animated safety illustrations drawn in the shader.
+   container: position:fixed; inset:0; behind your content. Palette: edit PAL below. */
+
+const PAL = { deep: 0x0a0620, violet: 0x8b5cf6, sky: 0x7dd3fc, lilac: 0xc4b5fd };
+
+const BGV = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,1.,1.);}';
+const BGF = `uniform float uT,uA,uLight;uniform vec2 uM;uniform vec3 uV,uS,uD,uL;varying vec2 vUv;
+float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*n(p);p*=2.;a*=.5;}return v;}
+void main(){
+  vec2 p=vUv*2.-1.;p.x*=uA;p+=uM*.12;float t=uT;
+  float w=fbm(p*1.1+vec2(t*.03,-t*.02));
+  float b1=exp(-pow((p.y-.25+(w-.5)*1.3+sin(p.x*1.2+t*.12)*.18)*3.2,2.));
+  float b2=exp(-pow((p.y+.35+(w-.5)*1.1+sin(p.x*.9-t*.1+2.)*.2)*3.6,2.));
+  vec3 c=uD+uV*b1*.65+uS*b2*.5+uL*b1*b2*.5+uV*exp(-pow(p.y+1.1,2.)*1.5)*.35;
+  float s=h(floor(p*vec2(180.,110.)));c+=step(.9965,s)*(.5+.5*sin(t*2.+s*90.))*.8*(1.-uLight);
+  vec3 day=mix(vec3(.93,.92,1.),vec3(.84,.93,1.),vUv.y)+uV*b1*.18+uS*b2*.22;
+  gl_FragColor=vec4(mix(c,day,uLight),1.);
+}`;
+const CV = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
+const CF = `uniform float uT,uType,uSeed,uA,uLight,uHasTex;
+uniform vec3 uV,uS,uL,uD;uniform vec2 uCov;uniform sampler2D uTex;varying vec2 vUv;
+float sdBox(vec2 p,vec2 b){vec2 d=abs(p)-b;return length(max(d,0.))+min(max(d.x,d.y),0.);}
+float sdSeg(vec2 p,vec2 a,vec2 b){vec2 pa=p-a,ba=b-a;return length(pa-ba*clamp(dot(pa,ba)/dot(ba,ba),0.,1.));}
+float sdTri(vec2 p){const float k=1.7320508;p.x=abs(p.x)-1.;p.y+=1./k;if(p.x+k*p.y>0.)p=vec2(p.x-k*p.y,-k*p.x-p.y)/2.;p.x-=clamp(p.x,-2.,0.);return -length(p)*sign(p.y);}
+void main(){
+  vec2 q=(vUv-.5)*vec2(.8,1.);
+  float d=sdBox(q,vec2(.33,.43))-.07;
+  float a=smoothstep(.005,-.005,d),edge=exp(-abs(d)*80.);
+  vec3 ic=mix(uS,uL,.5+.5*sin(uT*.8+uSeed)),col;
+  if(uHasTex>.5){
+    vec3 ph=texture2D(uTex,(vUv-.5)*uCov+.5).rgb;
+    float l=dot(ph,vec3(.3,.59,.11));
+    col=mix(ph,mix(uD*1.5,uS,l*1.3),.4)*(.55+.45*vUv.y);
+  } else {
+    col=mix(uD*1.7,uV*.5,.2+.5*vUv.y+.15*sin(uT*.5+uSeed));
+    vec2 p=q+vec2(0.,-.04);float di=1.,ex=9.;int ty=int(uType+.5);
+    if(ty==0){di=min(sdBox(p-vec2(0.,.07),vec2(.2,.17)),length(p-vec2(0.,-.02))-.2);
+      ex=min(sdSeg(p,vec2(-.07,0.),vec2(-.015,-.06)),sdSeg(p,vec2(-.015,-.06),vec2(.09,.08)))-.012;}
+    else if(ty==1){di=min(sdBox(p,vec2(.06,.2)),sdBox(p,vec2(.2,.06)))-.015;}
+    else if(ty==2){di=sdTri((p+vec2(0.,.02))/.26)*.26;
+      ex=min(sdSeg(p,vec2(0.,.01),vec2(0.,.09)),length(p-vec2(0.,-.06))-.006)-.012;}
+    else if(ty==3){float r=length(p)-.2,an=atan(p.x,p.y)/6.2832+.5,pr=.5+.45*sin(uT*.6+uSeed);
+      di=abs(r)-.012;ex=an<pr?abs(r)-.03:9.;}
+    else{for(int i=0;i<4;i++){float fi=float(i),hh=.06+.12*(.5+.5*sin(uT*1.1+uSeed+fi*1.7));
+      di=min(di,sdBox(p-vec2(-.15+.1*fi,-.1+hh),vec2(.03,hh)));}}
+    col+=ic*(smoothstep(.01,-.01,di)*.28+exp(-abs(di)*55.)*.9);
+    col+=uL*exp(-max(ex,0.)*70.)*step(ex,5.)*.9;
+    float bar=step(abs(q.y+.33),.012)*step(abs(q.x),.22)+step(abs(q.y+.37),.012)*step(abs(q.x+.07),.15);
+    col+=uL*bar*.25;
+  }
+  col+=uS*exp(-pow((vUv.y-fract(uT*.16+uSeed))*14.,2.))*.22;
+  col=mix(col,col*.5+vec3(.55,.55,.9),uLight*.7);
+  col+=mix(uS,uL,vUv.y)*edge*1.1;
+  gl_FragColor=vec4(col,max(a*(uHasTex>.5?.96:.84),edge*.55)*uA);
+}`;
+
+function mountHse3D(container, THREE, opt = {}) {
+  const nav = navigator, mq = matchMedia('(prefers-reduced-motion: reduce)');
+  const weak = !!((nav.connection && nav.connection.saveData) || (nav.deviceMemory && nav.deviceMemory <= 2) ||
+    (nav.hardwareConcurrency && nav.hardwareConcurrency <= 4));
+  const lite = opt.lite == null ? weak : opt.lite;
+  const stub = { enter() {}, setTheme() {}, setDirection() {}, pause() {}, resume() {}, destroy() {} };
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ antialias: !lite, powerPreference: 'high-performance' }); }
+  catch (e) { console.warn('[bg] static fallback:', e); container.classList.add('bg-fallback'); return stub; }
+
+  const N = lite ? 8 : 14, SPAN = 54, BASE = opt.speed || 2.2;
+  const cv = renderer.domElement;
+  cv.setAttribute('aria-hidden', 'true');
+  cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .8s;pointer-events:none';
+  container.prepend(cv);
+
+  const col = k => new THREE.Color(PAL[k]);
+  const SH = { uT: { value: 0 }, uLight: { value: 0 }, uV: { value: col('violet') }, uS: { value: col('sky') }, uL: { value: col('lilac') }, uD: { value: col('deep') } };
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(60, 1, .1, 120);
+  scene.fog = new THREE.FogExp2(PAL.deep, .03); scene.add(cam); cam.position.set(0, 0, 5);
+  const FD = col('deep'), FL = new THREE.Color(0xe3e4ff);
+
+  // lights ride with the camera so the crystals always catch violet and light-blue highlights
+  const l1 = new THREE.PointLight(PAL.violet, 1.8, 45), l2 = new THREE.PointLight(PAL.sky, 1.6, 45);
+  l1.position.set(-5, 4, -4); l2.position.set(5, -3, -6); cam.add(l1, l2, new THREE.AmbientLight(0x6d5bd0, .4));
+
+  const bgU = { ...SH, uA: { value: 1.6 }, uM: { value: new THREE.Vector2() } };
+  const bg = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: bgU, vertexShader: BGV, fragmentShader: BGF, depthTest: false, depthWrite: false }));
+  bg.frustumCulled = false; bg.renderOrder = -10; scene.add(bg);
+
+  // image cards
+  const geo = new THREE.PlaneGeometry(3, 3.75), cards = [];
+  for (let i = 0; i < N; i++) {
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { ...SH, uType: { value: i % 5 }, uSeed: { value: i * 1.37 }, uA: { value: 0 }, uHasTex: { value: 0 }, uCov: { value: new THREE.Vector2(1, 1) }, uTex: { value: null } },
+      vertexShader: CV, fragmentShader: CF, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+    const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; scene.add(m);
+    cards.push({ m, mat, z: 3 - i * SPAN / N, ang: i * 2.4, r: 4.6 + (i % 3) * 1.5, seed: i * 1.37 });
+  }
+  (opt.images || []).forEach((u, i) => new THREE.TextureLoader().load(u, tex => {
+    const ia = tex.image.width / tex.image.height, ca = .8;
+    cards.forEach((c, j) => { if (j % opt.images.length === i) { c.mat.uniforms.uTex.value = tex; c.mat.uniforms.uHasTex.value = 1;
+      c.mat.uniforms.uCov.value.set(ia > ca ? ca / ia : 1, ia > ca ? 1 : ia / ca); } });
+  }));
+
+  // glass crystals
+  const crys = [], cg = new THREE.IcosahedronGeometry(1, 0);
+  const cm = new THREE.MeshPhysicalMaterial({ color: 0x9f8cff, roughness: .1, metalness: .1, transparent: true, opacity: .6, flatShading: true, emissive: 0x2b1a74, clearcoat: 1 });
+  if (!lite) for (let i = 0; i < 7; i++) {
+    const m = new THREE.Mesh(cg, cm), s = .35 + Math.random() * .5; m.scale.set(s, s * 1.5, s); scene.add(m);
+    crys.push({ m, z: 2 - i * SPAN / 7, a: i * 2.1 + 1, r: 3.2 + (i % 3) * 1.6, s: Math.random() * 6 });
+  }
+
+  // light dust
+  const PN = lite ? 250 : 700, pp = new Float32Array(PN * 3), pc = new Float32Array(PN * 3), cc = new THREE.Color(), ends = [col('sky'), col('lilac')];
+  for (let i = 0; i < PN; i++) {
+    const a = Math.random() * 6.283, r = 1.5 + Math.random() * 9;
+    pp[i * 3] = Math.cos(a) * r; pp[i * 3 + 1] = Math.sin(a) * r * .7; pp[i * 3 + 2] = 4 - Math.random() * SPAN;
+    cc.copy(SH.uV.value).lerp(ends[i & 1], Math.random()); pc[i * 3] = cc.r; pc[i * 3 + 1] = cc.g; pc[i * 3 + 2] = cc.b;
+  }
+  const dc = document.createElement('canvas'); dc.width = dc.height = 32;
+  const dx = dc.getContext('2d'), gr = dx.createRadialGradient(16, 16, 0, 16, 16, 16);
+  gr.addColorStop(0, '#fff'); gr.addColorStop(1, 'rgba(255,255,255,0)'); dx.fillStyle = gr; dx.fillRect(0, 0, 32, 32);
+  const pg = new THREE.BufferGeometry();
+  pg.setAttribute('position', new THREE.BufferAttribute(pp, 3)); pg.setAttribute('color', new THREE.BufferAttribute(pc, 3));
+  const pts = new THREE.Points(pg, new THREE.PointsMaterial({ size: .11, map: new THREE.CanvasTexture(dc), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  pts.frustumCulled = false; scene.add(pts);
+
+  // state
+  let T = 0, last = 0, raf = 0, dir = 1, theme = 'dark', scale = 1, tier = 0, acc = 0, nf = 0, tx = 0, ty = 0, enterT = -1, idleAt = -1e9, dead = false, shown = false, lastFov = 60;
+  const L = [], on = (t, e, f) => { t.addEventListener(e, f); L.push([t, e, f]); };
+  const sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+
+  const size = () => {
+    const w = container.clientWidth || 1, h = container.clientHeight || 1;
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, opt.maxDpr || (matchMedia('(pointer:coarse)').matches ? 1.25 : 1.5)) * scale);
+    renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); bgU.uA.value = w / h;
+  };
+  function step(dt) {
+    T += dt; SH.uT.value = T;
+    const k = 1 - Math.exp(-dt * 6), still = mq.matches;
+    if (performance.now() - idleAt > 4000 && !still) { tx = Math.sin(T * .13) * .9; ty = Math.cos(T * .09) * .5; }
+    cam.position.x += (tx - cam.position.x) * k; cam.position.y += (ty - cam.position.y) * k;
+    cam.lookAt(cam.position.x * .25, cam.position.y * .25, -14); cam.rotateZ(Math.sin(T * .11) * .03);
+    bgU.uM.value.set(cam.position.x, cam.position.y);
+    let b = 0; if (enterT >= 0) { enterT += dt; b = Math.sin(Math.min(enterT / 1.8, 1) * Math.PI); }
+    const fov = 60 + b * 24; if (Math.abs(fov - lastFov) > .01) { cam.fov = lastFov = fov; cam.updateProjectionMatrix(); }
+    const spd = still ? 0 : BASE + b * 16, lt = SH.uLight.value += ((theme === 'light' ? 1 : 0) - SH.uLight.value) * k;
+    scene.fog.color.copy(FD).lerp(FL, lt);
+    cards.forEach(c => {
+      c.z += spd * dt; if (c.z > 3.5) c.z -= SPAN;
+      const a = c.ang + T * .03 * (still ? 0 : 1), f = sm(-46, -12, c.z) * (1 - sm(.8, 3.4, c.z));
+      c.m.position.set(c.r * Math.cos(a) * dir, c.r * Math.sin(a) * .62 + Math.sin(T * .7 + c.seed) * .15, c.z);
+      c.m.lookAt(0, 0, c.z + 7); c.m.rotateZ(Math.sin(T * .5 + c.seed) * .06);
+      c.mat.uniforms.uA.value = .95 * f; c.m.visible = f > .01;
+    });
+    crys.forEach(c => {
+      c.z += spd * dt * .9; if (c.z > 3.5) c.z -= SPAN; const a = c.a + T * .05;
+      c.m.position.set(c.r * Math.cos(a) * dir, c.r * Math.sin(a) * .6 + Math.sin(T * .6 + c.s) * .3, c.z);
+      c.m.rotation.set(T * .3 + c.s, T * .22 + c.s, 0);
+    });
+    for (let i = 0; i < PN; i++) { let z = pp[i * 3 + 2] + spd * dt * .8; if (z > 5) z -= SPAN; pp[i * 3 + 2] = z; }
+    pg.attributes.position.needsUpdate = true;
+    pts.material.opacity = .9 * (1 - lt); pts.visible = lt < .95;
+    renderer.render(scene, cam);
+    if (!shown) { shown = true; cv.style.opacity = 1; }
+  }
+  function frame(ts) {
+    raf = requestAnimationFrame(frame);
+    const dt = Math.min(last ? (ts - last) / 1000 : .016, .1); last = ts; acc += dt; nf++;
+    if (acc > 2) { if (acc / nf * 1000 > 22 && tier < 3) { tier++; if (tier < 3) scale = tier === 1 ? .8 : .65; else { crys.forEach(c => c.m.visible = false); crys.length = 0; pg.setDrawRange(0, PN / 2); } size(); } acc = 0; nf = 0; }
+    step(dt);
+  }
+  const pause = () => cancelAnimationFrame(raf);
+  const start = () => { cancelAnimationFrame(raf); if (dead) return; if (mq.matches) { T = 3; size(); step(0); return; } last = 0; raf = requestAnimationFrame(frame); };
+  const resume = () => { if (!dead && !document.hidden && !renderer.getContext().isContextLost()) start(); };
+
+  const inter = e => e.target.closest && e.target.closest('input,button,a,select,textarea,label,[role=button],[data-bg-ignore]');
+  on(window, 'pointermove', e => {
+    if (mq.matches || inter(e)) return; idleAt = performance.now();
+    tx = ((e.clientX / innerWidth) - .5) * 2.2 * dir; ty = -((e.clientY / innerHeight) - .5) * 1.4;
+  });
+  on(document, 'visibilitychange', () => document.hidden ? pause() : resume());
+  const ro = new ResizeObserver(() => { size(); if (mq.matches) step(0); }); ro.observe(container);
+  on(cv, 'webglcontextlost', e => { e.preventDefault(); pause(); container.classList.add('bg-fallback'); cv.style.opacity = 0; });
+  on(cv, 'webglcontextrestored', () => { container.classList.remove('bg-fallback'); cv.style.opacity = 1; start(); });
+
+  size(); start();
+  return {
+    enter() { enterT = 0; if (mq.matches) step(0); },
+    setTheme(t) { theme = t; container.dataset.theme = t; if (mq.matches) step(0); },
+    setDirection(d) { dir = d === 'rtl' ? -1 : 1; if (mq.matches) step(0); },
+    pause, resume,
+    destroy() { dead = true; pause(); L.forEach(([t, e, f]) => t.removeEventListener(e, f)); ro.disconnect();
+      [geo, cg, pg].forEach(g => g.dispose()); cards.forEach(c => c.mat.dispose()); cm.dispose(); renderer.dispose(); renderer.forceContextLoss(); cv.remove(); }
+  };
+}
+
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const CFG = { alerts: ['Platform admin', 'HSE Manager', 'HSE Engineer'] };
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Start the live 3D background wherever WebGL is available (mountHse3D falls
+// back to the CSS gradient only if the renderer itself cannot be created).
+const bg = window.THREE ? mountHse3D($('#bg'), THREE, {}) : ($('#bg').classList.add('bg-fallback'), null);
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('on'), 3000); }
+
+// ----- Overlays
+let lastFocus = null;
+function openOv(id) { lastFocus = document.activeElement; $('#' + id).classList.add('on'); const f = $('#' + id).querySelector('input:not([tabindex="-1"]):not([type=hidden]),select'); setTimeout(() => f && f.focus(), 30); }
+function closeOv() { $$('.ov.on').forEach(o => o.classList.remove('on')); lastFocus && lastFocus.focus(); }
+document.addEventListener('click', e => { const o = e.target.closest('[data-open]'); if (o) { openOv(o.dataset.open); return; }
+  if (e.target.closest('[data-close]') || e.target.classList.contains('ov')) closeOv(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeOv(); });
+
+// ----- Sign in card
+$('#eye').onclick = () => { const p = $('#pn'), s = p.type === 'password'; p.type = s ? 'text' : 'password'; $('#eye').textContent = s ? 'Hide' : 'Show'; };
+$('#pn').addEventListener('keyup', e => { $('#caps').textContent = e.getModifierState && e.getModifierState('CapsLock') ? 'Caps Lock is on.' : ''; });
+$('#hb').onclick = () => { const h = $('#help'); h.hidden = !h.hidden; $('#hb').setAttribute('aria-expanded', !h.hidden); };
+// The parent app handles authentication and replies with a qhse:login-result.
+$('#signin').onsubmit = e => {
+  e.preventDefault();
+  const msg = $('#caps');
+  const btn = e.currentTarget.querySelector('button[type="submit"]');
+  const code = $('#ec').value.trim(), pin = $('#pn').value;
+  msg.style.color = '#fbbf24'; msg.textContent = '';
+  if (!code || !pin) { msg.style.color = '#f87171'; msg.textContent = 'Enter your employee code and PIN.'; return; }
+  const id = 'l' + Date.now() + Math.random().toString(36).slice(2);
+  btn.disabled = true; btn.textContent = 'Signing in…';
+  const onResult = ev => {
+    if (ev.origin !== location.origin) return;
+    const d = ev.data || {};
+    if (d.type !== 'qhse:login-result' || d.id !== id) return;
+    window.removeEventListener('message', onResult);
+    btn.disabled = false; btn.textContent = 'Sign in';
+    if (d.ok) { bg && bg.enter(); closeOv(); }
+    else { msg.style.color = '#f87171'; msg.textContent = d.error || 'Sign in failed. Please try again.'; }
+  };
+  window.addEventListener('message', onResult);
+  parent.postMessage({ type: 'qhse:login', id: id, code: code, pin: pin }, location.origin);
+};
+try { const last = localStorage.getItem('safe360.last_code'); if (last) $('#ec').value = last; } catch (e) {}
+const clearSignInError = () => { const m = $('#caps'); if (m.style.color === 'rgb(248, 113, 113)') { m.style.color = '#fbbf24'; m.textContent = ''; } };
+$('#ec').addEventListener('input', clearSignInError);
+$('#pn').addEventListener('input', clearSignInError);
+
+// ----- Q H S E hero: white 3D letters that rise in, float, shine and tilt with the pointer
+const LT = [['Q', 'Quality', 'Right first time, every time.'], ['H', 'Health', 'Healthy people, fit for work.'], ['S', 'Safety', 'Every hazard seen. Every action closed.'], ['E', 'Environment', 'Protect the place we work in.']];
+const qh = $('#qhse');
+qh.innerHTML = LT.map((l, i) => '<button class="lt" style="--i:' + i + ';--d:' + (5 + i * 5) + '" aria-label="' + l[1] + '"><i data-l="' + l[0] + '">' + l[0] + '</i><b>' + l[1] + '</b></button>').join('');
+let act = -1, hold = 0;
+function pick(i) {
+  if (i === act) return; const first = act < 0; act = i;
+  $$('.lt').forEach((b, k) => b.classList.toggle('on', k === i));
+  const d = $('#desc'), set = () => { d.innerHTML = '<b>' + LT[i][1] + '</b><span>' + LT[i][2] + '</span>'; d.classList.remove('sw'); };
+  if (first || still) set(); else { d.classList.add('sw'); setTimeout(set, 180); }
+}
+$$('.lt').forEach((b, i) => { b.onmouseenter = b.onfocus = b.onclick = () => { hold = Date.now(); pick(i); }; });
+pick(0);
+if (!still) {
+  setInterval(() => { if (!document.hidden && Date.now() - hold > 6000) pick((act + 1) % 4); }, 3200);   // the light walks along Q, H, S, E when nobody is hovering
+  addEventListener('pointermove', e => { const x = e.clientX / innerWidth - .5, y = e.clientY / innerHeight - .5;
+    qh.style.transform = 'rotateY(' + (x * 14).toFixed(1) + 'deg) rotateX(' + (-y * 10).toFixed(1) + 'deg)';
+    qh.style.setProperty('--px', (x * 2).toFixed(2)); qh.style.setProperty('--py', (y * 2).toFixed(2)); });
+}
+
+// ----- Emergency sheet (project guidance)
+const EMG = {
+  'Abu Dhabi': ['Call the site emergency number', 'Go to the nearest muster point and wait for the head count.'],
+  'Habshan': ['Call the site emergency number', 'Go to the nearest muster point and wait for the head count.'],
+  'Main Project': ['Call the site emergency number', 'Go to the nearest muster point and wait for the head count.'],
+  'Ruwais': ['Call the site emergency number', 'Go to the nearest muster point and wait for the head count.']
+};
+$('#pj').onchange = e => { const v = EMG[e.target.value]; $('#enum').innerHTML = v ? '<b>' + v[0] + '</b><br>' + v[1] : 'Pick a project to see its emergency numbers and muster point.'; };
+
+// ----- Quick report (no login)
+const f = $('#rf'), today = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+const F = f.elements;
+let saved = { nm: '', eid: '' };
+F.dt.value = today; F.dt.max = today;
+$('#anon').onchange = () => {
+  const a = $('#anon').checked;
+  if (a) { saved = { nm: F.nm.value, eid: F.eid.value }; F.nm.value = F.eid.value = ''; } else { F.nm.value = saved.nm; F.eid.value = saved.eid; }
+  [['nm', '#fn'], ['eid', '#fi']].forEach(([n, w]) => { F[n].disabled = a; $(w).classList.toggle('off', a); $('#e-' + n).textContent = ''; });
+  $('#an').textContent = a ? 'Your name and employee ID will not be saved with this report.' : 'Switch on to hide your name and employee ID.';
+};
+const clearErr = () => { $$('.e').forEach(x => x.textContent = ''); };
+function validate() {
+  const v = Object.fromEntries(new FormData(f)), er = {};   // disabled fields are never included
+  if (!v.rt) er.rt = 'Choose Quality or HSE.'; if (!v.ot) er.ot = 'Choose the type.';
+  if (!v.dt) er.dt = 'Pick the date.'; else if (v.dt > today) er.dt = 'The date can’t be in the future.';
+  if (!$('#anon').checked) { if (!(v.nm || '').trim()) er.nm = 'Enter your name.'; if (!(v.eid || '').trim()) er.eid = 'Enter your employee ID.'; }
+  if ((v.ds || '').trim().length < 10) er.ds = 'Describe what happened (at least 10 characters).';
+  return { v, er };
+}
+const refNo = b => (b.report_type === 'Quality' ? 'QLT' : 'HSE') + '-' + new Date().toISOString().slice(2, 10).replace(/-/g, '') + '-' + Math.floor(1000 + Math.random() * 9000);
+const newId = () => (window.crypto && crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }));
+async function send(body) {
+  const url = window.QHSE_QUICK_API ? window.QHSE_QUICK_API() : '';
+  if (!url) throw Object.assign(new Error('no-server'), { status: 404 });
+  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (!r.ok) throw Object.assign(new Error('send'), { status: r.status }); return r.json();
+}
+// Offline queue: reports typed without signal are kept on this device and sent when it is back online
+const QK = 'qhse_pending_reports', getQ = () => { try { return JSON.parse(localStorage.getItem(QK) || '[]'); } catch (e) { return []; } }, setQ = a => { try { localStorage.setItem(QK, JSON.stringify(a)); } catch (e) {} };
+async function flush() { const a = getQ(); if (!a.length || !navigator.onLine) return; if (window.QHSE_NEEDS_SERVER && window.QHSE_NEEDS_SERVER()) return;
+  const rest = []; let sent = 0;
+  for (const b of a) { try { await send(b); sent++; } catch (e) { const s = e && e.status; if (!(s >= 400 && s < 500 && s !== 429)) rest.push(b); } }
+  setQ(rest); if (sent) toast('Your saved report was sent.'); }
+addEventListener('online', flush); flush();
+function showDone(r, queued, body) {
+  $('#formview').style.display = 'none'; $('#done').classList.add('on');
+  $('#dh').textContent = queued ? 'Saved on this device' : 'Report sent'; $('#dref').textContent = queued ? 'Waiting for signal' : r.ref; $('#dref').style.display = '';
+  $('#dmsg').textContent = queued ? 'It will be sent automatically when you’re back online. Keep this page’s device switched on.'
+    : body.anonymous ? 'Thank you. You reported anonymously, so the team can’t contact you.' : 'Thank you. The QHSE team may contact you if they need more details.';
+  $('#dal').style.display = queued ? 'none' : ''; $('#dalc').innerHTML = CFG.alerts.map(a => '<span>' + a + '</span>').join('');
+}
+f.onsubmit = async e => {
+  e.preventDefault(); clearErr(); $('#fe').textContent = '';
+  if (F.website.value) { showDone({ ref: refNo({}) }, false, { anonymous: true }); return; }   // honeypot: bots see a fake success
+  const { v, er } = validate(), keys = Object.keys(er);
+  if (keys.length) { keys.forEach(k => $('#e-' + k).textContent = er[k]); const el = f.querySelector('[name="' + keys[0] + '"]'); el && el.focus(); return; }
+  if (window.QHSE_NEEDS_SERVER && window.QHSE_NEEDS_SERVER()) {
+    const entered = window.prompt('Enter the site server address (https://...)', '');
+    if (!entered) { $('#fe').textContent = 'This copy needs the site server address before it can send reports. Ask your administrator for the server address.'; return; }
+    if (!window.QHSE_SET_SERVER(entered)) { $('#fe').textContent = 'Enter a valid https:// site server address.'; return; }
+    flush();
+  }
+  const body = { client_event_id: newId(), report_type: v.rt, observation_type: v.ot, date: v.dt, anonymous: $('#anon').checked, description: v.ds.trim(), action_taken: (v.ac || '').trim() };
+  if (!body.anonymous) { body.name = v.nm.trim(); body.employee_id = v.eid.trim().toUpperCase(); }
+  $('#sb').disabled = true; $('#sb').textContent = 'Sending…';
+  try { if (!navigator.onLine) throw new Error('offline'); showDone(await send(body), false, body); }
+  catch (err) { if (err.status === 429) { $('#fe').textContent = 'Too many reports from this device. Please wait a minute and try again.'; }
+    else if (err.status >= 400 && err.status < 500) { $('#fe').textContent = 'The report was not accepted. Please check the form and try again.'; }
+    else { const a = getQ(); a.push(body); setQ(a); showDone(null, true, body); } }
+  finally { $('#sb').disabled = false; $('#sb').textContent = 'Submit report'; }
+};
+$('#again').onclick = () => { f.reset(); F.dt.value = today; saved = { nm: '', eid: '' }; $('#anon').checked = false; $('#anon').onchange(); clearErr();
+  $('#done').classList.remove('on'); $('#formview').style.display = ''; f.querySelector('input[name="rt"]').focus(); };
+</script>
+</body>
+</html>

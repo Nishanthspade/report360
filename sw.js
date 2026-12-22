@@ -3,7 +3,7 @@
  * All paths are resolved against the registration scope so the same build
  * works at "/" (LAN server) and "/report360/" (GitHub Pages).
  */
-const VERSION = "report360-v77";
+const VERSION = "report360-v78";
 const SHELL_CACHE = `${VERSION}-shell`;
 const ASSET_CACHE = `${VERSION}-assets`;
 const BASE = new URL(self.registration.scope).pathname; // "/" or "/report360/"
@@ -18,6 +18,8 @@ const CORE = [
   `${BASE}assets/bg/front-bg-desktop.jpg`,
   `${BASE}assets/bg/front-bg-mobile.jpg`,
   `${BASE}assets/bg/plate-1280.webp`,
+  `${BASE}front.html`,
+  `${BASE}vendor/three-r128.min.js`,
 ];
 
 self.addEventListener("install", (event) => {
@@ -64,10 +66,17 @@ self.addEventListener("activate", (event) => {
 
 async function networkFirst(request) {
   const shell = await caches.open(SHELL_CACHE);
+  const url = new URL(request.url);
   try {
     const response = await fetch(request);
     if (response.ok) {
-      shell.put(BASE, response.clone()).catch(() => undefined);
+      // Cache each navigation under its own URL (the standalone front page
+      // lives at front.html) and keep the app shell under BASE as the SPA
+      // offline fallback.
+      shell.put(request, response.clone()).catch(() => undefined);
+      if (url.pathname === BASE || url.pathname === `${BASE}index.html`) {
+        shell.put(BASE, response.clone()).catch(() => undefined);
+      }
     }
     return response;
   } catch {
@@ -117,6 +126,7 @@ self.addEventListener("fetch", (event) => {
 
   if (
     url.pathname.startsWith(`${BASE}assets/`) ||
+    url.pathname.startsWith(`${BASE}vendor/`) ||
     url.pathname === `${BASE}manifest.webmanifest` ||
     url.pathname === `${BASE}icon.svg` ||
     url.pathname === `${BASE}icon-192.png` ||
