@@ -487,8 +487,6 @@ function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('o
 // ----- Voice input for quick report (public speech endpoint, no login)
 const VOICE_LANGUAGES = [
   { code: 'en', label: 'English', name: 'English' },
-  { code: 'ta', label: '\u0BA4\u0BAE\u0BBF\u0BB4\u0BCD', name: 'Tamil' },
-  { code: 'hi', label: '\u0939\u093F\u0928\u094D\u0926\u0940', name: 'Hindi' },
 ];
 const VOICE_LANG_KEY = 'safe360.voice_lang';
 const VOICE_MAX_SECONDS = 120;
@@ -499,10 +497,8 @@ const voiceInputs = [];
 let voiceLocked = false;
 
 function loadVoiceLanguage() {
-  try {
-    const saved = localStorage.getItem(VOICE_LANG_KEY);
-    if (saved === 'en' || saved === 'ta' || saved === 'hi') return saved;
-  } catch (e) {}
+  // Quick-report voice input on the public main page is English only.
+  try { if (localStorage.getItem(VOICE_LANG_KEY) !== 'en') localStorage.setItem(VOICE_LANG_KEY, 'en'); } catch (e) {}
   return 'en';
 }
 function voiceLanguageInfo(code) {
@@ -690,8 +686,8 @@ function createVoiceInput(textarea, controlsHost, feedbackHost, fieldLabel) {
   button.className = 'voice-btn';
   const select = document.createElement('select');
   select.className = 'voice-lang';
-  select.title = 'Voice transcription language';
-  select.setAttribute('aria-label', 'Voice transcription language for ' + fieldLabel);
+  select.title = 'Voice transcription language: English';
+  select.setAttribute('aria-label', 'Voice transcription language (English) for ' + fieldLabel);
   VOICE_LANGUAGES.forEach(lang => {
     const option = document.createElement('option');
     option.value = lang.code;
