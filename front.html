@@ -128,6 +128,28 @@ textarea.in{min-height:96px;resize:vertical}
 .hero2 .cta .btn{padding:15px 30px;font-size:1rem}
 .sheet.sm{width:min(460px,100%)}.ov .si{padding:4px 0 0}
 @media (max-width:700px){.nav2{justify-content:space-between;padding-inline-start:18px}.nav2 .btn:not(.in2){display:none}.hero2{padding-bottom:90px}}
+
+/* v81: voice input for quick report description and action taken */
+.field-with-recorder{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap}
+.field-with-recorder textarea.in{flex:1 1 260px;width:auto;min-width:0}
+.voice-controls{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;padding-top:1px}
+.voice-btn{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;min-width:38px;border-radius:50%;border:1px solid var(--line);background:rgba(20,12,60,.65);color:#ede9fe;cursor:pointer;transition:background .2s,border-color .2s,box-shadow .2s}
+.voice-btn:hover:not(:disabled){background:rgba(124,58,237,.38);border-color:#a78bfa}
+.voice-btn.recording{background:#dc2626;border-color:#fca5a5;color:#fff;box-shadow:0 0 0 0 rgba(248,113,113,.65);animation:voice-pulse 1.5s infinite}
+.voice-btn:disabled{opacity:.55;cursor:not-allowed}
+.voice-lang{height:38px;padding:0 8px;border-radius:12px;border:1px solid var(--line);background:rgba(10,6,40,.6);color:var(--ink);font-size:.78rem;font-weight:700;max-width:96px;cursor:pointer}
+.voice-lang:hover:not(:disabled){border-color:#a78bfa}
+.voice-lang:disabled{opacity:.6;cursor:not-allowed}
+.voice-feedback{display:none;align-items:center;flex-wrap:wrap;gap:4px 8px;margin-top:6px;font-size:.8rem;line-height:1.35;color:var(--mute)}
+.voice-feedback.on{display:flex}
+.voice-feedback .voice-timer{font-variant-numeric:tabular-nums;font-weight:800;color:#fff}
+.voice-feedback .voice-ok{color:#86efac}
+.voice-feedback .voice-error{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px;color:#fca5a5}
+.voice-retry{border:0;background:none;padding:0;color:#fecaca;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+.voice-retry:hover{text-decoration:none}
+@keyframes voice-pulse{0%{box-shadow:0 0 0 0 rgba(248,113,113,.7)}70%{box-shadow:0 0 0 10px rgba(248,113,113,0)}100%{box-shadow:0 0 0 0 rgba(248,113,113,0)}}
+@media (max-width:700px){.field-with-recorder textarea.in{flex-basis:100%}.voice-controls{padding-top:0}}
+@media (prefers-reduced-motion:reduce){.voice-btn{transition:none}.voice-btn.recording{animation:none}}
 </style>
 </head>
 <body>
@@ -171,8 +193,8 @@ textarea.in{min-height:96px;resize:vertical}
           <div class="f" id="fi"><label for="eid">Employee ID</label><input class="in" id="eid" name="eid" placeholder="e.g. MD0066" autocomplete="off"><div class="e" id="e-eid"></div></div>
         </div>
         <div class="f"><label for="dt">Date</label><input class="in" id="dt" name="dt" type="date"><div class="e" id="e-dt"></div></div>
-        <div class="f"><label for="ds">Description</label><textarea class="in" id="ds" name="ds" placeholder="What happened, where, and when?"></textarea><div class="e" id="e-ds"></div></div>
-        <div class="f"><label for="ac">Action taken <small>(optional)</small></label><textarea class="in" id="ac" name="ac" style="min-height:64px" placeholder="What did you do, or who did you tell?"></textarea></div>
+        <div class="f"><label for="ds">Description</label><div class="field-with-recorder"><textarea class="in" id="ds" name="ds" placeholder="What happened, where, and when?"></textarea><div class="voice-controls" data-voice-for="ds"></div></div><div class="voice-feedback" data-voice-feedback="ds" aria-live="polite"></div><div class="e" id="e-ds"></div></div>
+        <div class="f"><label for="ac">Action taken <small>(optional)</small></label><div class="field-with-recorder"><textarea class="in" id="ac" name="ac" style="min-height:64px" placeholder="What did you do, or who did you tell?"></textarea><div class="voice-controls" data-voice-for="ac"></div></div><div class="voice-feedback" data-voice-feedback="ac" aria-live="polite"></div></div>
         <div class="hp" aria-hidden="true"><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label></div>
         <div class="e" id="fe" role="alert"></div>
         <button class="btn p" id="sb" type="submit" style="width:100%;padding:15px">Submit report</button>
@@ -462,10 +484,577 @@ const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const bg = window.THREE ? mountHse3D($('#bg'), THREE, {}) : ($('#bg').classList.add('bg-fallback'), null);
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('on'), 3000); }
 
+// ----- Voice input for quick report (public speech endpoint, no login)
+const VOICE_LANGUAGES = [
+  { code: 'en', label: 'English', name: 'English' },
+  { code: 'ta', label: '\u0BA4\u0BAE\u0BBF\u0BB4\u0BCD', name: 'Tamil' },
+  { code: 'hi', label: '\u0939\u093F\u0928\u094D\u0926\u0940', name: 'Hindi' },
+];
+const VOICE_LANG_KEY = 'safe360.voice_lang';
+const VOICE_MAX_SECONDS = 120;
+const VOICE_MIC_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>';
+const VOICE_STOP_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor"/></svg>';
+let voiceLanguage = loadVoiceLanguage();
+const voiceInputs = [];
+let voiceLocked = false;
+
+function loadVoiceLanguage() {
+  try {
+    const saved = localStorage.getItem(VOICE_LANG_KEY);
+    if (saved === 'en' || saved === 'ta' || saved === 'hi') return saved;
+  } catch (e) {}
+  return 'en';
+}
+function voiceLanguageInfo(code) {
+  return VOICE_LANGUAGES.find(l => l.code === code) || VOICE_LANGUAGES[0];
+}
+function voiceSpeechUrl() {
+  const base = window.QHSE_API_BASE ? window.QHSE_API_BASE() : '';
+  return base ? base + '/speech/public/transcribe' : '';
+}
+function ensureVoiceServer() {
+  if (window.QHSE_NEEDS_SERVER && window.QHSE_NEEDS_SERVER()) {
+    const entered = window.prompt('Enter the site server address (https://...)', '');
+    if (!entered) return 'Voice input needs the site server address. Ask your administrator or type manually.';
+    if (!window.QHSE_SET_SERVER(entered)) return 'Enter a valid https:// site server address.';
+  }
+  if (!voiceSpeechUrl()) return 'Voice input needs the site server address. Ask your administrator or type manually.';
+  return null;
+}
+function pickVoiceMimeType() {
+  if (typeof MediaRecorder === 'undefined' || !MediaRecorder.isTypeSupported) return '';
+  const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4', 'audio/mp4;codecs=mp4a.40.2'];
+  for (const type of candidates) {
+    try { if (MediaRecorder.isTypeSupported(type)) return type; } catch (e) {}
+  }
+  return '';
+}
+function voiceAudioExtension(mime) {
+  if (mime.includes('mp4')) return 'm4a';
+  if (mime.includes('ogg')) return 'ogg';
+  if (mime.includes('wav')) return 'wav';
+  return 'webm';
+}
+function resampleToMono16k(buffer, targetRate = 16000) {
+  const channels = buffer.numberOfChannels;
+  const sourceLength = buffer.length;
+  const sourceRate = buffer.sampleRate;
+  const ratio = sourceRate / targetRate;
+  const targetLength = Math.max(1, Math.ceil(sourceLength / ratio));
+  const out = new Float32Array(targetLength);
+  const data = [];
+  for (let c = 0; c < channels; c += 1) data.push(buffer.getChannelData(c));
+  for (let i = 0; i < targetLength; i += 1) {
+    const pos = i * ratio;
+    const index = Math.min(sourceLength - 1, Math.floor(pos));
+    const next = Math.min(sourceLength - 1, index + 1);
+    const frac = pos - index;
+    let sum = 0;
+    for (let c = 0; c < channels; c += 1) {
+      const channel = data[c];
+      sum += channel[index] + (channel[next] - channel[index]) * frac;
+    }
+    out[i] = sum / channels;
+  }
+  return out;
+}
+// Decode the browser recording and upload plain 16 kHz mono PCM WAV. Falls
+// back to the original blob if the browser cannot decode its own recording.
+async function convertToWav16k(blob) {
+  const win = window;
+  const AudioCtx = window.AudioContext || win.webkitAudioContext;
+  if (!AudioCtx) return null;
+  let decoded = null;
+  let ctx = null;
+  try {
+    ctx = new AudioCtx();
+    const bytes = await blob.arrayBuffer();
+    decoded = await new Promise((resolve, reject) => {
+      try {
+        const maybePromise = ctx.decodeAudioData(bytes, resolve, reject);
+        if (maybePromise && typeof maybePromise.then === 'function') maybePromise.then(resolve, reject);
+      } catch (err) { reject(err); }
+    });
+  } catch (e) {
+    return null;
+  } finally {
+    if (ctx) { try { void ctx.close(); } catch (e) {} }
+  }
+  if (!decoded || !decoded.length || !Number.isFinite(decoded.duration) || decoded.duration <= 0) return null;
+  const targetRate = 16000;
+  const targetLength = Math.max(1, Math.ceil(decoded.duration * targetRate));
+  let samples = null;
+  const OfflineCtx = window.OfflineAudioContext || win.webkitOfflineAudioContext;
+  if (OfflineCtx) {
+    try {
+      const offline = new OfflineCtx(1, targetLength, targetRate);
+      const source = offline.createBufferSource();
+      source.buffer = decoded;
+      source.connect(offline.destination);
+      source.start(0);
+      const rendered = await offline.startRendering();
+      samples = rendered.getChannelData(0);
+    } catch (e) { samples = null; }
+  }
+  if (!samples) samples = resampleToMono16k(decoded, targetRate);
+  const dataBytes = samples.length * 2;
+  const wav = new ArrayBuffer(44 + dataBytes);
+  const view = new DataView(wav);
+  const writeString = (offset, text) => {
+    for (let i = 0; i < text.length; i += 1) view.setUint8(offset + i, text.charCodeAt(i));
+  };
+  writeString(0, 'RIFF');
+  view.setUint32(4, 36 + dataBytes, true);
+  writeString(8, 'WAVE');
+  writeString(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, targetRate, true);
+  view.setUint32(28, targetRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeString(36, 'data');
+  view.setUint32(40, dataBytes, true);
+  let offset = 44;
+  for (let i = 0; i < samples.length; i += 1) {
+    const clamped = Math.max(-1, Math.min(1, samples[i]));
+    view.setInt16(offset, clamped < 0 ? Math.round(clamped * 0x8000) : Math.round(clamped * 0x7fff), true);
+    offset += 2;
+  }
+  return new Blob([wav], { type: 'audio/wav' });
+}
+function voiceUnsupportedReason() {
+  if (window.isSecureContext === false) return 'Voice recording needs a secure HTTPS connection. Open the site with https:// and try again, or type manually.';
+  if (typeof navigator === 'undefined' || !navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') return 'This browser does not allow microphone recording. Please use Chrome, Edge or Safari, or type manually.';
+  if (typeof MediaRecorder === 'undefined') return 'This browser does not support voice recording. Please type manually.';
+  return null;
+}
+function voiceMicrophoneError(error) {
+  const name = error && typeof error === 'object' ? String(error.name || '') : '';
+  switch (name) {
+    case 'NotAllowedError':
+    case 'PermissionDeniedError':
+    case 'SecurityError':
+      return 'Microphone access is blocked. Allow microphone permission for this site in the browser settings, then try again.';
+    case 'NotFoundError':
+    case 'DevicesNotFoundError':
+      return 'No microphone was found on this device. Connect a microphone and try again, or type manually.';
+    case 'NotReadableError':
+    case 'TrackStartError':
+      return 'The microphone is being used by another app. Close it and try again.';
+    case 'OverconstrainedError':
+      return 'The microphone does not support the requested audio settings.';
+    case 'AbortError':
+      return 'Microphone start was interrupted. Please try again.';
+    default:
+      return 'Microphone is unavailable. Check the browser permission and try again, or type manually.';
+  }
+}
+async function transcribeVoiceBlob(blob, mime, language) {
+  const url = voiceSpeechUrl();
+  if (!url) throw new Error('Voice input needs the site server address. Ask your administrator or type manually.');
+  const form = new FormData();
+  form.append('file', blob, 'voice-note.' + voiceAudioExtension(mime));
+  form.append('language', language);
+  let response;
+  try {
+    response = await fetch(url, { method: 'POST', body: form });
+  } catch (e) {
+    throw new Error('Cannot reach the site server. Check your connection and try again, or type manually.');
+  }
+  const raw = await response.text().catch(() => '');
+  let data = null;
+  if (raw) { try { data = JSON.parse(raw); } catch (e) {} }
+  if (!response.ok) {
+    if (response.status === 429) throw new Error('Too many voice notes. Please wait a minute and try again, or type manually.');
+    let detail = '';
+    if (data && typeof data.detail === 'string') detail = data.detail;
+    else if (data && Array.isArray(data.detail)) detail = data.detail.map(x => x && x.msg ? x.msg : '').filter(Boolean).join('; ');
+    if (!detail) detail = response.status >= 500
+      ? 'Voice transcription is not available right now. Please type the text or try again.'
+      : 'Voice transcription failed (' + response.status + '). Please try again or type manually.';
+    throw new Error(detail);
+  }
+  if (!data || typeof data.text !== 'string') throw new Error('Voice transcription returned no text. Please try again or type manually.');
+  return data.text.trim();
+}
+function stopTracks(stream) {
+  if (!stream) return;
+  try { stream.getTracks().forEach(track => { try { track.stop(); } catch (e) {} }); } catch (e) {}
+}
+
+function createVoiceInput(textarea, controlsHost, feedbackHost, fieldLabel) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'voice-btn';
+  const select = document.createElement('select');
+  select.className = 'voice-lang';
+  select.title = 'Voice transcription language';
+  select.setAttribute('aria-label', 'Voice transcription language for ' + fieldLabel);
+  VOICE_LANGUAGES.forEach(lang => {
+    const option = document.createElement('option');
+    option.value = lang.code;
+    option.textContent = lang.label;
+    select.appendChild(option);
+  });
+  controlsHost.appendChild(button);
+  controlsHost.appendChild(select);
+
+  let status = 'idle';
+  let errMsg = '';
+  let notice = '';
+  let seconds = 0;
+  let activeLang = voiceLanguage;
+  let generation = 0;
+  let recorder = null;
+  let stream = null;
+  let chunks = [];
+  let timer = null;
+  let noticeTimer = null;
+  let startedAt = 0;
+  let instance = null;
+
+  function isBusy() { return status === 'requesting' || status === 'recording' || status === 'processing'; }
+  function anyOtherBusy() { return voiceInputs.some(item => item !== instance && item.isBusy()); }
+  function clearTimer() { if (timer) { clearInterval(timer); timer = null; } }
+  function clearNoticeTimer() { if (noticeTimer) { clearTimeout(noticeTimer); noticeTimer = null; } }
+  function releaseStream() { const current = stream; stream = null; stopTracks(current); }
+  function formatSeconds(value) { return Math.floor(value / 60) + ':' + String(value % 60).padStart(2, '0'); }
+
+  function renderButton() {
+    const lang = voiceLanguageInfo(voiceLanguage);
+    const recording = status === 'recording';
+    button.classList.toggle('recording', recording);
+    button.setAttribute('aria-pressed', recording ? 'true' : 'false');
+    if (recording) {
+      button.innerHTML = VOICE_STOP_ICON;
+      button.setAttribute('aria-label', 'Stop recording and transcribe ' + fieldLabel);
+      button.title = 'Stop and transcribe';
+    } else if (status === 'requesting') {
+      button.innerHTML = VOICE_MIC_ICON;
+      button.setAttribute('aria-label', 'Waiting for microphone permission for ' + fieldLabel);
+      button.title = 'Waiting for microphone permission.';
+    } else if (status === 'processing') {
+      button.innerHTML = VOICE_MIC_ICON;
+      button.setAttribute('aria-label', 'Transcribing ' + fieldLabel + ' voice input');
+      button.title = 'Transcribing.';
+    } else {
+      button.innerHTML = VOICE_MIC_ICON;
+      button.setAttribute('aria-label', 'Record voice input for ' + fieldLabel + ' (' + lang.name + ')');
+      button.title = 'Record voice input (' + lang.name + ')';
+    }
+  }
+
+  function renderFeedback() {
+    feedbackHost.textContent = '';
+    let show = true;
+    if (status === 'requesting') {
+      const span = document.createElement('span');
+      span.className = 'voice-status';
+      span.textContent = 'Allow microphone access.';
+      feedbackHost.appendChild(span);
+    } else if (status === 'recording') {
+      const time = document.createElement('span');
+      time.className = 'voice-timer';
+      time.setAttribute('aria-live', 'polite');
+      time.textContent = formatSeconds(seconds);
+      const span = document.createElement('span');
+      span.className = 'voice-status';
+      span.textContent = 'Listening. Tap stop to transcribe.';
+      feedbackHost.appendChild(time);
+      feedbackHost.appendChild(span);
+    } else if (status === 'processing') {
+      const span = document.createElement('span');
+      span.className = 'voice-status';
+      span.setAttribute('role', 'status');
+      span.textContent = 'Transcribing ' + voiceLanguageInfo(activeLang).name + ' audio.';
+      feedbackHost.appendChild(span);
+    } else if (status === 'idle' && notice) {
+      const span = document.createElement('span');
+      span.className = 'voice-ok';
+      span.setAttribute('role', 'status');
+      span.textContent = notice;
+      feedbackHost.appendChild(span);
+    } else if (status === 'error' && errMsg) {
+      const span = document.createElement('span');
+      span.className = 'voice-error';
+      span.setAttribute('role', 'alert');
+      span.textContent = errMsg;
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.className = 'voice-retry';
+      retry.textContent = 'Try again';
+      retry.addEventListener('click', () => {
+        if (!voiceLocked && !anyOtherBusy()) void startRecording();
+      });
+      span.appendChild(retry);
+      feedbackHost.appendChild(span);
+    } else {
+      show = false;
+    }
+    feedbackHost.classList.toggle('on', show);
+  }
+
+  function render() { renderButton(); renderFeedback(); }
+
+  function applyDisabled() {
+    const anyBusy = voiceInputs.some(item => item.isBusy());
+    button.disabled = voiceLocked || status === 'requesting' || status === 'processing' || (anyBusy && status !== 'recording');
+    select.disabled = voiceLocked || anyBusy;
+  }
+
+  function syncLanguage() {
+    select.value = voiceLanguage;
+    renderButton();
+  }
+
+  function fail(message, gen) {
+    if (gen !== undefined && gen !== generation) return;
+    clearTimer();
+    clearNoticeTimer();
+    status = 'error';
+    errMsg = message;
+    notice = '';
+    seconds = 0;
+    activeLang = voiceLanguage;
+    render();
+    refreshVoiceDisabled();
+  }
+
+  function appendTranscript(text) {
+    const current = textarea.value;
+    textarea.value = current ? current + ' ' + text : text;
+    textarea.dispatchEvent(new Event('input', { bubbles: true }));
+    if (textarea.id === 'ds') {
+      const err = document.getElementById('e-ds');
+      if (err) err.textContent = '';
+    }
+  }
+
+  async function transcribe(blob, mime, language, gen) {
+    if (gen !== generation) return;
+    status = 'processing';
+    render();
+    refreshVoiceDisabled();
+    if (!blob.size) { fail('No audio was recorded. Please try again, or type manually.', gen); return; }
+    let uploadBlob = blob;
+    let uploadMime = mime;
+    try {
+      const wav = await convertToWav16k(blob);
+      if (wav && wav.size > 44) { uploadBlob = wav; uploadMime = 'audio/wav'; }
+    } catch (e) {}
+    if (gen !== generation) return;
+    if (!uploadBlob.size) { fail('No audio was recorded. Please try again, or type manually.', gen); return; }
+    let text = '';
+    try {
+      text = (await transcribeVoiceBlob(uploadBlob, uploadMime, language)).trim();
+    } catch (err) {
+      if (gen !== generation) return;
+      fail(err && err.message ? err.message : 'Transcription failed. Please try again or type manually.', gen);
+      return;
+    }
+    if (gen !== generation) return;
+    if (!text) { fail('No speech was detected. Try again or type manually.', gen); return; }
+    appendTranscript(text);
+    status = 'idle';
+    errMsg = '';
+    seconds = 0;
+    activeLang = voiceLanguage;
+    notice = 'Transcript added';
+    render();
+    refreshVoiceDisabled();
+    clearNoticeTimer();
+    noticeTimer = setTimeout(() => {
+      noticeTimer = null;
+      if (status === 'idle' && notice) { notice = ''; renderFeedback(); }
+    }, 3500);
+  }
+
+  function stopRecording() {
+    if (status !== 'recording') return;
+    clearTimer();
+    const rec = recorder;
+    if (!rec || rec.state === 'inactive') {
+      generation++;
+      recorder = null;
+      chunks = [];
+      releaseStream();
+      fail('The recording stopped unexpectedly. Please try again or type manually.');
+      return;
+    }
+    status = 'processing';
+    render();
+    refreshVoiceDisabled();
+    try {
+      rec.stop();
+    } catch (e) {
+      generation++;
+      recorder = null;
+      chunks = [];
+      releaseStream();
+      fail('Could not finish the recording. Please try again or type manually.');
+    }
+  }
+
+  async function startRecording() {
+    if (voiceLocked || status === 'requesting' || status === 'processing' || anyOtherBusy()) return;
+    if (status === 'recording') { stopRecording(); return; }
+    clearNoticeTimer();
+    notice = '';
+    errMsg = '';
+    seconds = 0;
+    const unsupported = voiceUnsupportedReason();
+    if (unsupported) { fail(unsupported); return; }
+    const serverIssue = ensureVoiceServer();
+    if (serverIssue) { fail(serverIssue); return; }
+    const gen = ++generation;
+    const sessionLang = voiceLanguage;
+    activeLang = sessionLang;
+    status = 'requesting';
+    render();
+    refreshVoiceDisabled();
+    let mediaStream;
+    try {
+      mediaStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      });
+    } catch (err) {
+      if (gen !== generation) return;
+      fail(voiceMicrophoneError(err), gen);
+      return;
+    }
+    if (gen !== generation) { stopTracks(mediaStream); return; }
+    stream = mediaStream;
+    const preferredMime = pickVoiceMimeType();
+    let rec;
+    try {
+      rec = preferredMime
+        ? new MediaRecorder(mediaStream, { mimeType: preferredMime, audioBitsPerSecond: 64000 })
+        : new MediaRecorder(mediaStream, { audioBitsPerSecond: 64000 });
+    } catch (e) {
+      try {
+        rec = preferredMime ? new MediaRecorder(mediaStream, { mimeType: preferredMime }) : new MediaRecorder(mediaStream);
+      } catch (e2) {
+        releaseStream();
+        if (gen === generation) fail('This browser could not start audio recording. Please type manually.', gen);
+        return;
+      }
+    }
+    recorder = rec;
+    chunks = [];
+    const chosenMime = rec.mimeType || preferredMime || 'audio/webm';
+    rec.ondataavailable = event => {
+      if (event.data && event.data.size > 0) chunks.push(event.data);
+    };
+    rec.onerror = () => {
+      if (gen !== generation) return;
+      generation++;
+      clearTimer();
+      recorder = null;
+      chunks = [];
+      releaseStream();
+      fail('The recording stopped unexpectedly. Please try again or type manually.');
+    };
+    rec.onstop = () => {
+      clearTimer();
+      if (recorder === rec) recorder = null;
+      releaseStream();
+      const parts = chunks;
+      chunks = [];
+      if (gen !== generation) return;
+      const blob = new Blob(parts, { type: chosenMime });
+      void transcribe(blob, chosenMime, sessionLang, gen);
+    };
+    try {
+      rec.start(250);
+    } catch (e) {
+      if (gen !== generation) return;
+      generation++;
+      recorder = null;
+      chunks = [];
+      releaseStream();
+      fail('This browser could not start audio recording. Please type manually.');
+      return;
+    }
+    if (gen !== generation) return;
+    startedAt = Date.now();
+    seconds = 0;
+    status = 'recording';
+    render();
+    refreshVoiceDisabled();
+    timer = setInterval(() => {
+      if (gen !== generation || status !== 'recording') return;
+      seconds = Math.floor((Date.now() - startedAt) / 1000);
+      const time = feedbackHost.querySelector('.voice-timer');
+      if (time) time.textContent = formatSeconds(seconds);
+      if (seconds >= VOICE_MAX_SECONDS) stopRecording();
+    }, 500);
+  }
+
+  function cancel() {
+    generation++;
+    clearTimer();
+    clearNoticeTimer();
+    const rec = recorder;
+    recorder = null;
+    chunks = [];
+    if (rec && rec.state !== 'inactive') { try { rec.stop(); } catch (e) {} }
+    releaseStream();
+    status = 'idle';
+    errMsg = '';
+    notice = '';
+    seconds = 0;
+    activeLang = voiceLanguage;
+    render();
+    refreshVoiceDisabled();
+  }
+
+  button.addEventListener('click', () => {
+    if (status === 'recording') { stopRecording(); return; }
+    if (status === 'requesting' || status === 'processing') return;
+    if (!voiceLocked && !anyOtherBusy()) void startRecording();
+  });
+  select.addEventListener('change', () => {
+    const next = select.value;
+    if (!VOICE_LANGUAGES.some(lang => lang.code === next)) return;
+    voiceLanguage = next;
+    try { localStorage.setItem(VOICE_LANG_KEY, next); } catch (e) {}
+    voiceInputs.forEach(item => item.syncLanguage());
+  });
+
+  instance = {
+    isBusy,
+    render,
+    cancel,
+    syncLanguage,
+    applyDisabled,
+  };
+  return instance;
+}
+
+function refreshVoiceDisabled() { voiceInputs.forEach(item => item.applyDisabled()); }
+function initVoiceInputs() {
+  [['ds', 'Description'], ['ac', 'Action taken']].forEach(([id, label]) => {
+    const textarea = document.getElementById(id);
+    if (!textarea) return;
+    const controls = document.querySelector('[data-voice-for="' + id + '"]');
+    const feedback = document.querySelector('[data-voice-feedback="' + id + '"]');
+    if (!controls || !feedback) return;
+    voiceInputs.push(createVoiceInput(textarea, controls, feedback, label));
+  });
+  voiceInputs.forEach(item => { item.syncLanguage(); item.render(); });
+  refreshVoiceDisabled();
+}
+function cancelVoiceInputs() { voiceInputs.forEach(item => item.cancel()); }
+function voiceInputsBusy() { return voiceInputs.some(item => item.isBusy()); }
+function lockVoiceInputs(locked) { voiceLocked = !!locked; refreshVoiceDisabled(); }
+initVoiceInputs();
+
 // ----- Overlays
 let lastFocus = null;
 function openOv(id) { lastFocus = document.activeElement; $('#' + id).classList.add('on'); const f = $('#' + id).querySelector('input:not([tabindex="-1"]):not([type=hidden]),select'); setTimeout(() => f && f.focus(), 30); }
-function closeOv() { $$('.ov.on').forEach(o => o.classList.remove('on')); lastFocus && lastFocus.focus(); }
+function closeOv() { cancelVoiceInputs(); $$('.ov.on').forEach(o => o.classList.remove('on')); lastFocus && lastFocus.focus(); }
 document.addEventListener('click', e => { const o = e.target.closest('[data-open]'); if (o) { openOv(o.dataset.open); return; }
   if (e.target.closest('[data-close]') || e.target.classList.contains('ov')) closeOv(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeOv(); });
@@ -575,6 +1164,7 @@ function showDone(r, queued, body) {
 f.onsubmit = async e => {
   e.preventDefault(); clearErr(); $('#fe').textContent = '';
   if (F.website.value) { showDone({ ref: refNo({}) }, false, { anonymous: true }); return; }   // honeypot: bots see a fake success
+  if (voiceInputsBusy()) { $('#fe').textContent = 'Finish the voice recording and wait for transcription before submitting.'; return; }
   const { v, er } = validate(), keys = Object.keys(er);
   if (keys.length) { keys.forEach(k => $('#e-' + k).textContent = er[k]); const el = f.querySelector('[name="' + keys[0] + '"]'); el && el.focus(); return; }
   if (window.QHSE_NEEDS_SERVER && window.QHSE_NEEDS_SERVER()) {
@@ -583,6 +1173,7 @@ f.onsubmit = async e => {
     if (!window.QHSE_SET_SERVER(entered)) { $('#fe').textContent = 'Enter a valid https:// site server address.'; return; }
     flush();
   }
+  lockVoiceInputs(true); cancelVoiceInputs();
   const body = { client_event_id: newId(), report_type: v.rt, observation_type: v.ot, date: v.dt, anonymous: $('#anon').checked, description: v.ds.trim(), action_taken: (v.ac || '').trim() };
   if (!body.anonymous) { body.name = v.nm.trim(); body.employee_id = v.eid.trim().toUpperCase(); }
   $('#sb').disabled = true; $('#sb').textContent = 'Sending…';
@@ -590,9 +1181,9 @@ f.onsubmit = async e => {
   catch (err) { if (err.status === 429) { $('#fe').textContent = 'Too many reports from this device. Please wait a minute and try again.'; }
     else if (err.status >= 400 && err.status < 500) { $('#fe').textContent = 'The report was not accepted. Please check the form and try again.'; }
     else { const a = getQ(); a.push(body); setQ(a); showDone(null, true, body); } }
-  finally { $('#sb').disabled = false; $('#sb').textContent = 'Submit report'; }
+  finally { $('#sb').disabled = false; $('#sb').textContent = 'Submit report'; lockVoiceInputs(false); }
 };
-$('#again').onclick = () => { f.reset(); F.dt.value = today; saved = { nm: '', eid: '' }; $('#anon').checked = false; $('#anon').onchange(); clearErr();
+$('#again').onclick = () => { f.reset(); F.dt.value = today; saved = { nm: '', eid: '' }; $('#anon').checked = false; $('#anon').onchange(); clearErr(); cancelVoiceInputs();
   $('#done').classList.remove('on'); $('#formview').style.display = ''; f.querySelector('input[name="rt"]').focus(); };
 </script>
 </body>
