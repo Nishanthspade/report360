@@ -1,4 +1,4 @@
-﻿/* QHSE 360 service worker - app shell + static asset caching only.
+/* QHSE 360 service worker - app shell + static asset caching only.
  * API traffic is never cached: offline submissions live in IndexedDB.
  * All paths are resolved against the registration scope so the same build
  * works at "/" (LAN server) and "/report360/" (GitHub Pages).
