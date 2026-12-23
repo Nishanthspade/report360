@@ -1183,7 +1183,7 @@ f.onsubmit = async e => {
     else { const a = getQ(); a.push(body); setQ(a); showDone(null, true, body); } }
   finally { $('#sb').disabled = false; $('#sb').textContent = 'Submit report'; lockVoiceInputs(false); }
 };
-$('#again').onclick = () => { f.reset(); F.dt.value = today; saved = { nm: '', eid: '' }; $('#anon').checked = false; $('#anon').onchange(); clearErr(); cancelVoiceInputs();
+$('#again').onclick = () => { f.reset(); F.dt.value = today; saved = { nm: '', eid: '' }; $('#anon').checked = false; $('#anon').onchange(); clearErr(); cancelVoiceInputs(); voiceInputs.forEach(item => item.syncLanguage());
   $('#done').classList.remove('on'); $('#formview').style.display = ''; f.querySelector('input[name="rt"]').focus(); };
 </script>
 </body>
