@@ -14,6 +14,14 @@ button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid #93c5fd;outline-offset:2px}
 #bg{position:fixed;inset:0;z-index:0}
 #bg.bg-fallback{background:radial-gradient(60% 50% at 15% 10%,rgba(124,58,237,.55),transparent 70%),radial-gradient(60% 55% at 90% 95%,rgba(37,99,235,.5),transparent 70%),#070418}
+#bg.bg-fallback{overflow:hidden}
+#bg.bg-fallback::before,#bg.bg-fallback::after{content:"";position:absolute;width:72vmax;height:72vmax;border-radius:50%;filter:blur(46px);opacity:.75;pointer-events:none;will-change:transform;background:radial-gradient(circle at 35% 35%,rgba(139,92,246,.9),rgba(96,165,250,.35) 52%,transparent 72%);animation:bg-drift-a 24s ease-in-out infinite alternate}
+#bg.bg-fallback::before{top:-26vmax;left:-20vmax}
+#bg.bg-fallback::after{right:-22vmax;bottom:-28vmax;background:radial-gradient(circle at 60% 60%,rgba(96,165,250,.85),rgba(167,139,250,.35) 52%,transparent 72%);animation-name:bg-drift-b;animation-duration:32s}
+@keyframes bg-drift-a{from{transform:translate3d(-5vmax,-3vmax,0) scale(.92)}to{transform:translate3d(10vmax,8vmax,0) scale(1.14)}}
+@keyframes bg-drift-b{from{transform:translate3d(8vmax,6vmax,0) scale(1.1)}to{transform:translate3d(-10vmax,-8vmax,0) scale(.9)}}
+@media (prefers-reduced-motion:reduce){html:not(.bg-motion-on) #bg.bg-fallback::before,html:not(.bg-motion-on) #bg.bg-fallback::after{animation:none}}
+html.bg-motion-off #bg.bg-fallback::before,html.bg-motion-off #bg.bg-fallback::after{animation:none}
 .scrim{position:fixed;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(7,4,24,.8),rgba(7,4,24,.38) 55%,rgba(7,4,24,.5)),linear-gradient(0deg,rgba(7,4,24,.65),transparent 30%)}
 .page{position:relative;z-index:2}
 .glass{background:var(--glass);border:1px solid var(--line);border-radius:24px;-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3);box-shadow:0 16px 54px rgba(5,2,30,.55),inset 0 1px 0 rgba(255,255,255,.07)}
@@ -277,7 +285,7 @@ textarea.in{min-height:96px;resize:vertical}
 <script>
 /* HSE 360 live 3D background: a fly-through of moving image cards, glass crystals and light dust,
    in purple and light blue. Needs Three.js (r128 or newer), passed in so you can bundle it yourself.
-   mountHse3D(container, THREE, {images, lite, speed, maxDpr})
+   mountHse3D(container, THREE, {images, lite, motion, speed, maxDpr})
      -> { enter, setTheme, setDirection, pause, resume, destroy }
    images: optional photo URLs shown on the cards (duotone-tinted purple/blue).
    Without images the cards show animated safety illustrations drawn in the shader.
@@ -340,13 +348,19 @@ void main(){
 
 function mountHse3D(container, THREE, opt = {}) {
   const nav = navigator, mq = matchMedia('(prefers-reduced-motion: reduce)');
+  // Explicit in-app Motion choice (shared localStorage key with the signed-in
+  // shell): "on" overrides OS reduced motion, "off" forces a still frame.
+  const motion = opt.motion == null ? !mq.matches : !!opt.motion;
   const weak = !!((nav.connection && nav.connection.saveData) || (nav.deviceMemory && nav.deviceMemory <= 2) ||
     (nav.hardwareConcurrency && nav.hardwareConcurrency <= 4));
   const lite = opt.lite == null ? weak : opt.lite;
   const stub = { enter() {}, setTheme() {}, setDirection() {}, pause() {}, resume() {}, destroy() {} };
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ antialias: !lite, powerPreference: 'high-performance' }); }
-  catch (e) { console.warn('[bg] static fallback:', e); container.classList.add('bg-fallback'); return stub; }
+  catch (e1) {
+    try { renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'default' }); }
+    catch (e) { console.warn('[bg] static fallback:', e); container.classList.add('bg-fallback'); return stub; }
+  }
 
   const N = lite ? 8 : 14, SPAN = 54, BASE = opt.speed || 2.2;
   const cv = renderer.domElement;
@@ -418,7 +432,7 @@ function mountHse3D(container, THREE, opt = {}) {
   };
   function step(dt) {
     T += dt; SH.uT.value = T;
-    const k = 1 - Math.exp(-dt * 6), still = mq.matches;
+    const k = 1 - Math.exp(-dt * 6), still = !motion;
     if (performance.now() - idleAt > 4000 && !still) { tx = Math.sin(T * .13) * .9; ty = Math.cos(T * .09) * .5; }
     cam.position.x += (tx - cam.position.x) * k; cam.position.y += (ty - cam.position.y) * k;
     cam.lookAt(cam.position.x * .25, cam.position.y * .25, -14); cam.rotateZ(Math.sin(T * .11) * .03);
@@ -452,36 +466,43 @@ function mountHse3D(container, THREE, opt = {}) {
     step(dt);
   }
   const pause = () => cancelAnimationFrame(raf);
-  const start = () => { cancelAnimationFrame(raf); if (dead) return; if (mq.matches) { T = 3; size(); step(0); return; } last = 0; raf = requestAnimationFrame(frame); };
-  const resume = () => { if (!dead && !document.hidden && !renderer.getContext().isContextLost()) start(); };
+  const start = () => { cancelAnimationFrame(raf); if (dead) return; if (!motion) { T = 3; size(); step(0); return; } last = 0; raf = requestAnimationFrame(frame); };
+  const resume = () => { if (!dead && motion && !document.hidden && !renderer.getContext().isContextLost()) start(); };
 
   const inter = e => e.target.closest && e.target.closest('input,button,a,select,textarea,label,[role=button],[data-bg-ignore]');
   on(window, 'pointermove', e => {
-    if (mq.matches || inter(e)) return; idleAt = performance.now();
+    if (!motion || inter(e)) return; idleAt = performance.now();
     tx = ((e.clientX / innerWidth) - .5) * 2.2 * dir; ty = -((e.clientY / innerHeight) - .5) * 1.4;
   });
   on(document, 'visibilitychange', () => document.hidden ? pause() : resume());
-  const ro = new ResizeObserver(() => { size(); if (mq.matches) step(0); }); ro.observe(container);
+  const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { size(); if (!motion) step(0); }) : null;
+  ro?.observe(container);
   on(cv, 'webglcontextlost', e => { e.preventDefault(); pause(); container.classList.add('bg-fallback'); cv.style.opacity = 0; });
   on(cv, 'webglcontextrestored', () => { container.classList.remove('bg-fallback'); cv.style.opacity = 1; start(); });
 
   size(); start();
   return {
-    enter() { enterT = 0; if (mq.matches) step(0); },
-    setTheme(t) { theme = t; container.dataset.theme = t; if (mq.matches) step(0); },
-    setDirection(d) { dir = d === 'rtl' ? -1 : 1; if (mq.matches) step(0); },
+    enter() { enterT = 0; if (!motion) step(0); },
+    setTheme(t) { theme = t; container.dataset.theme = t; if (!motion) step(0); },
+    setDirection(d) { dir = d === 'rtl' ? -1 : 1; if (!motion) step(0); },
     pause, resume,
-    destroy() { dead = true; pause(); L.forEach(([t, e, f]) => t.removeEventListener(e, f)); ro.disconnect();
+    destroy() { dead = true; pause(); L.forEach(([t, e, f]) => t.removeEventListener(e, f)); ro?.disconnect();
       [geo, cg, pg].forEach(g => g.dispose()); cards.forEach(c => c.mat.dispose()); cm.dispose(); renderer.dispose(); renderer.forceContextLoss(); cv.remove(); }
   };
 }
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const CFG = { alerts: ['Platform admin', 'HSE Manager', 'HSE Engineer'] };
-const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Honour the same Motion choice as the signed-in top-bar pill (stored in
+// localStorage by the app). Default follows the OS reduced-motion setting.
+const bgMotionPref = (() => { try { const v = localStorage.getItem('report360.bgMotion'); return v === 'on' || v === 'off' ? v : null; } catch (e) { return null; } })();
+document.documentElement.classList.toggle('bg-motion-on', bgMotionPref === 'on');
+document.documentElement.classList.toggle('bg-motion-off', bgMotionPref === 'off');
+const bgMotion = bgMotionPref === 'on' ? true : bgMotionPref === 'off' ? false : !matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Start the live 3D background wherever WebGL is available (mountHse3D falls
-// back to the CSS gradient only if the renderer itself cannot be created).
-const bg = window.THREE ? mountHse3D($('#bg'), THREE, {}) : ($('#bg').classList.add('bg-fallback'), null);
+// back to the animated CSS gradient only if the renderer cannot start).
+const bg = window.THREE ? mountHse3D($('#bg'), THREE, { motion: bgMotion, lite: bgMotionPref === 'on' ? false : undefined }) : ($('#bg').classList.add('bg-fallback'), null);
+const still = !bgMotion; // hero auto-cycle / pointer tilt follow the same Motion choice
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('on'), 3000); }
 
 // ----- Voice input for quick report (public speech endpoint, no login)
