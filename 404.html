@@ -17,8 +17,8 @@
           var meta = document.getElementById("theme-color");
           if (meta) meta.setAttribute("content", dark ? "#090909" : "#F7F7F7");
           var motion = localStorage.getItem("report360.bgMotion");
+          if (motion === "off") { localStorage.removeItem("report360.bgMotion"); motion = null; }
           document.documentElement.classList.toggle("bg-motion-on", motion === "on");
-          document.documentElement.classList.toggle("bg-motion-off", motion === "off");
         } catch (error) {
           document.documentElement.dataset.theme = "dark";
         }
@@ -29,8 +29,8 @@
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="icon-192.png" />
     <title>QHSE 360</title>
-    <script type="module" src="/report360/assets/index-CiGLhbml.js"></script>
-    <link rel="stylesheet" href="/report360/assets/index-Cx-vfSDd.css">
+    <script type="module" src="/report360/assets/index-BpfKQVow.js"></script>
+    <link rel="stylesheet" href="/report360/assets/index-rdxAdwbj.css">
   </head>
   <body>
     <div id="root"></div>
